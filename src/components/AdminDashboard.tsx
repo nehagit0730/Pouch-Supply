@@ -5483,7 +5483,7 @@ export default function AdminDashboard({
                                         <img src={sec.settings.imageUrl || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'} alt="" className="w-full h-full object-cover" />
                                       </div>
                                       <div className="w-14 h-18 rounded bg-slate-200 overflow-hidden shadow mt-3">
-                                        <img src={sec.settings.image2Url || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80'} alt="" className="w-full h-full object-cover" />
+                                        <img src={sec.settings.image2Url || sec.settings.imageUrl2 || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80'} alt="" className="w-full h-full object-cover" />
                                       </div>
                                     </div>
                                   </div>
@@ -6984,25 +6984,33 @@ export default function AdminDashboard({
                           </div>
                         )}
 
-                        {/* Image Upload for sections with imageUrl */}
-                        {currentlyEditingSection.settings.imageUrl !== undefined && currentlyEditingSection.type !== 'Slideshow' && (
+                        {/* Image Upload for sections with imageUrl or About Jade Tailor */}
+                        {(currentlyEditingSection.settings.imageUrl !== undefined || currentlyEditingSection.type === 'About Jade Tailor') && currentlyEditingSection.type !== 'Slideshow' && (
                           <div className="pt-2 border-t border-slate-100">
                             <ImageUploadInput
-                              label="Section Main Image"
+                              label={currentlyEditingSection.type === 'About Jade Tailor' ? "First Image (Jade Portrait)" : "Section Main Image"}
                               value={currentlyEditingSection.settings.imageUrl || ''}
                               onChange={(val) => handleUpdateSectionSettings('imageUrl', val)}
                             />
                           </div>
                         )}
 
-                        {/* Image 2 Upload for About Jade Tailor */}
-                        {currentlyEditingSection.settings.image2Url !== undefined && (
+                        {/* Image 2 Upload for About Jade Tailor and multi-image sections */}
+                        {(currentlyEditingSection.type === 'About Jade Tailor' || currentlyEditingSection.settings.image2Url !== undefined || currentlyEditingSection.settings.imageUrl2 !== undefined) && (
                           <div className="pt-2 border-t border-slate-100">
                             <ImageUploadInput
-                              label="Section Secondary Image"
-                              value={currentlyEditingSection.settings.image2Url || ''}
-                              onChange={(val) => handleUpdateSectionSettings('image2Url', val)}
+                              label={currentlyEditingSection.type === 'About Jade Tailor' ? "Second Image (Client Styling Photo)" : "Section Secondary Image"}
+                              value={currentlyEditingSection.settings.image2Url || currentlyEditingSection.settings.imageUrl2 || ''}
+                              onChange={(val) => {
+                                handleUpdateSectionSettings('image2Url', val);
+                                handleUpdateSectionSettings('imageUrl2', val);
+                              }}
                             />
+                            {currentlyEditingSection.type === 'About Jade Tailor' && (
+                              <p className="text-[8.5px] text-slate-400 mt-1">
+                                Overlapping second photo shown next to Jade's main portrait.
+                              </p>
+                            )}
                           </div>
                         )}
 
@@ -7033,22 +7041,34 @@ export default function AdminDashboard({
                           </div>
                         )}
 
-                        {/* About Jade Tailor stats editor */}
+                        {/* About Jade Tailor stats & bio paragraph 2 editor */}
                         {currentlyEditingSection.type === 'About Jade Tailor' && (
-                          <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                            <label className="block text-slate-650 font-bold uppercase tracking-wider text-[9px]">Bio Stat Callouts</label>
-                            <p className="text-[8px] text-slate-400">Comma-separated credentials shown with checkmarks</p>
-                            <input
-                              type="text"
-                              value={Array.isArray(currentlyEditingSection.settings.stats) ? currentlyEditingSection.settings.stats.join(', ') : (currentlyEditingSection.settings.stats || '')}
-                              onChange={(e) => {
-                                const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-                                handleUpdateSectionSettings('stats', arr);
-                              }}
-                              className="w-full text-xs border p-1.5 rounded bg-slate-50 font-medium"
-                              placeholder="7+ years of work, 150+ free consultations, 90+ happy clients"
-                            />
-                          </div>
+                          <>
+                            <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                              <label className="block text-slate-650 font-bold uppercase tracking-wider text-[9px]">Bio Second Paragraph (Optional)</label>
+                              <textarea
+                                rows={2}
+                                value={currentlyEditingSection.settings.description2 || ''}
+                                onChange={(e) => handleUpdateSectionSettings('description2', e.target.value)}
+                                className="w-full text-xs border p-1.5 rounded bg-slate-50 font-medium"
+                                placeholder="Second paragraph of biography..."
+                              />
+                            </div>
+                            <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                              <label className="block text-slate-650 font-bold uppercase tracking-wider text-[9px]">Bio Stat Callouts</label>
+                              <p className="text-[8px] text-slate-400">Comma-separated credentials shown with checkmarks</p>
+                              <input
+                                type="text"
+                                value={Array.isArray(currentlyEditingSection.settings.stats) ? currentlyEditingSection.settings.stats.join(', ') : (currentlyEditingSection.settings.stats || '')}
+                                onChange={(e) => {
+                                  const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                                  handleUpdateSectionSettings('stats', arr);
+                                }}
+                                className="w-full text-xs border p-1.5 rounded bg-slate-50 font-medium"
+                                placeholder="7+ years of work, 150+ free consultations, 90+ happy clients"
+                              />
+                            </div>
+                          </>
                         )}
 
                         {/* Service Pillars editor */}

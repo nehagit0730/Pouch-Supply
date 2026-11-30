@@ -351,7 +351,7 @@ export default function StylistEditorialHome({
     const desc2 = sec?.settings.description2 || 'Your style laboris sollicitudin purus vel posuere. Maecenas auctor, turpis quis mattis tristique, ligula dolor vestibulum risus, nec ullamcorper justo dolor soda lorem. Sed interdum arcu ac metus mollis venenatis.';
     const statsList = Array.isArray(sec?.settings.stats) ? sec.settings.stats : ['7+ years of work', '150+ free consultations', '90+ happy clients'];
     const img1 = sec?.settings.imageUrl || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80';
-    const img2 = sec?.settings.image2Url || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80';
+    const img2 = sec?.settings.image2Url || sec?.settings.imageUrl2 || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80';
 
     return (
       <section key={sec?.id || 'sec-about-jade'} id="about-section" className="py-20 md:py-28 px-6 max-w-[1240px] mx-auto">

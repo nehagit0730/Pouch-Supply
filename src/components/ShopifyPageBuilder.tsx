@@ -1184,19 +1184,39 @@ export default function ShopifyPageBuilder({
                                 </div>
                               </div>
                               <div className="lg:col-span-6 relative flex justify-center items-center py-4">
-                                <div className="relative w-[60%] sm:w-[240px] aspect-[4/5] rounded-xs overflow-hidden shadow-xl z-10 border border-white">
+                                <div 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedSectionId(sec.id);
+                                  }}
+                                  className="relative w-[60%] sm:w-[240px] aspect-[4/5] rounded-xs overflow-hidden shadow-xl z-10 border border-white cursor-pointer group"
+                                  title="Click to edit First Image (Jade Portrait)"
+                                >
                                   <img 
                                     src={settings.imageUrl || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80'} 
                                     alt="Jade Tailor"
-                                    className="w-full h-full object-cover"
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                   />
+                                  <div className="absolute top-2 left-2 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                                    Image 1
+                                  </div>
                                 </div>
-                                <div className="relative w-[55%] sm:w-[220px] aspect-[4/5] rounded-xs overflow-hidden shadow-2xl -ml-10 sm:-ml-14 mt-12 sm:mt-16 z-20 border-4 border-[#fdfcfb]">
+                                <div 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedSectionId(sec.id);
+                                  }}
+                                  className="relative w-[55%] sm:w-[220px] aspect-[4/5] rounded-xs overflow-hidden shadow-2xl -ml-10 sm:-ml-14 mt-12 sm:mt-16 z-20 border-4 border-[#fdfcfb] cursor-pointer group"
+                                  title="Click to edit Second Image (Client Styling Photo)"
+                                >
                                   <img 
-                                    src={settings.image2Url || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80'} 
+                                    src={settings.image2Url || settings.imageUrl2 || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80'} 
                                     alt="Client Styling"
-                                    className="w-full h-full object-cover"
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                   />
+                                  <div className="absolute top-2 right-2 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                                    Image 2
+                                  </div>
                                 </div>
                               </div>
                             </div>
@@ -1954,7 +1974,9 @@ export default function ShopifyPageBuilder({
                 <div className="space-y-4 pt-1">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="block text-[11px] font-bold text-slate-700">Primary Media Image</span>
+                      <span className="block text-[11px] font-bold text-slate-700">
+                        {selectedSection.type === 'About Jade Tailor' ? 'First Image (Jade Portrait)' : 'Primary Media Image'}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setShowStockImageModal(selectedSection.id)}
@@ -1976,16 +1998,25 @@ export default function ShopifyPageBuilder({
 
                   {/* Optional Image 2 */}
                   <div className="pt-1 border-t border-slate-100">
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5">Secondary Image 2 (Optional)</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+                      {selectedSection.type === 'About Jade Tailor' 
+                        ? 'Second Image (Client Styling Photo)' 
+                        : 'Secondary Image 2 (Optional)'}
+                    </label>
                     <ImageUploadInput
                       label=""
-                      value={selectedSection.settings.imageUrl2 || ''}
-                      onChange={(url) => updateSectionSettings(selectedSection.id, { imageUrl2: url })}
-                      placeholder="Second image URL (e.g. hover or side-by-side)..."
+                      value={selectedSection.settings.image2Url || selectedSection.settings.imageUrl2 || ''}
+                      onChange={(url) => updateSectionSettings(selectedSection.id, { image2Url: url, imageUrl2: url })}
+                      placeholder="Second image URL (e.g. client styling photo or side-by-side)..."
                       accept="image/*"
                       resourceType="image"
                       allowMediaLibrary={true}
                     />
+                    {selectedSection.type === 'About Jade Tailor' && (
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        This is the layered second photo appearing in the About Jade Tailor section.
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -2190,6 +2221,71 @@ export default function ShopifyPageBuilder({
                       className="w-full p-2 border border-slate-250 rounded-lg text-slate-800 font-medium text-xs focus:ring-2 focus:ring-[#005bd3] focus:outline-none"
                     />
                   </div>
+
+                  {/* Specific fields for About Jade Tailor */}
+                  {selectedSection.type === 'About Jade Tailor' && (
+                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3.5">
+                      <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+                          <User className="h-3.5 w-3.5 text-[#b58d59]" />
+                          About Jade Tailor (Double Image & Bio)
+                        </span>
+                        <span className="text-[9px] text-slate-400 font-medium">Profile Settings</span>
+                      </div>
+
+                      {/* Second Image Direct Configuration */}
+                      <div className="space-y-1.5 p-2.5 bg-white rounded-lg border border-slate-200">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-[11px] font-bold text-slate-800">
+                            Second Image (Client Styling Photo)
+                          </label>
+                          <span className="text-[9px] font-bold text-[#b58d59] bg-[#b58d59]/10 px-1.5 py-0.5 rounded">
+                            Layered Image
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-500">
+                          This is the second overlapping photograph shown in the About section alongside Jade's portrait.
+                        </p>
+                        <ImageUploadInput
+                          label=""
+                          value={selectedSection.settings.image2Url || selectedSection.settings.imageUrl2 || ''}
+                          onChange={(url) => updateSectionSettings(selectedSection.id, { image2Url: url, imageUrl2: url })}
+                          placeholder="Second image URL or upload file..."
+                          accept="image/*"
+                          resourceType="image"
+                          allowMediaLibrary={true}
+                        />
+                      </div>
+
+                      {/* Second Bio Paragraph */}
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 mb-0.5">Bio Second Paragraph (Optional)</label>
+                        <textarea
+                          rows={2}
+                          value={selectedSection.settings.description2 || ''}
+                          onChange={(e) => updateSectionSettings(selectedSection.id, { description2: e.target.value })}
+                          placeholder="Second paragraph of biography..."
+                          className="w-full p-2 border border-slate-250 rounded bg-white text-xs"
+                        />
+                      </div>
+
+                      {/* Bio Stat Callouts */}
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 mb-0.5">Bio Stat Callouts</label>
+                        <p className="text-[9px] text-slate-400 mb-1">Comma-separated credentials shown with golden checkmarks</p>
+                        <input
+                          type="text"
+                          value={Array.isArray(selectedSection.settings.stats) ? selectedSection.settings.stats.join(', ') : (selectedSection.settings.stats || '')}
+                          onChange={(e) => {
+                            const arr = e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean);
+                            updateSectionSettings(selectedSection.id, { stats: arr });
+                          }}
+                          placeholder="7+ years of work, 150+ free consultations, 90+ happy clients"
+                          className="w-full p-2 border border-slate-250 rounded bg-white text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {/* Specific fields for Service / Card */}
                   {(selectedSection.type === 'My Services' || selectedSection.settings.cardTitle) && (

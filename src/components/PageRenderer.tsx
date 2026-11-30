@@ -1474,7 +1474,7 @@ export default function PageRenderer({
                         </div>
                         <div className="relative w-[55%] sm:w-[220px] aspect-[4/5] rounded-xl overflow-hidden shadow-2xl -ml-10 sm:-ml-14 mt-12 sm:mt-16 z-20 border-4 border-[#fdfcfb]">
                           <img 
-                            src={sec.settings.image2Url || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80'} 
+                            src={sec.settings.image2Url || sec.settings.imageUrl2 || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80'} 
                             alt="Client Styling"
                             className="w-full h-full object-cover"
                           />
