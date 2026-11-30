@@ -831,6 +831,45 @@ export default function StylistEditorialHome({
     const title = sec?.settings.title || 'News';
     const italicTitle = sec?.settings.italicTitle || '& Blog';
 
+    const activeBlogs = (allBlogs || []).filter(b => b.status === 'Active');
+    const displayBlogs = activeBlogs.length > 0
+      ? activeBlogs.slice(0, 2)
+      : [
+          {
+            id: 'b1',
+            slug: 'how-to-elevate-your-whimsical-wardrobe',
+            title: 'How To Elevate Your Whimsical Wardrobe',
+            category: 'Fashion Style',
+            publishedAt: 'Dec 29, 2026',
+            image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'b2',
+            slug: 'womens-business-formal-attire-to-promote-your-style',
+            title: "Women's Business Formal Attire To Promote Your Style",
+            category: 'Business Style',
+            publishedAt: 'Dec 27, 2026',
+            image: 'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?auto=format&fit=crop&w=800&q=80'
+          }
+        ];
+
+    const parseDateBadge = (dateStr?: string, fallbackIdx = 0) => {
+      if (dateStr) {
+        const parsed = new Date(dateStr);
+        if (!isNaN(parsed.getTime())) {
+          return {
+            month: parsed.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+            day: String(parsed.getDate()).padStart(2, '0')
+          };
+        }
+        const match = dateStr.match(/^([A-Za-z]{3})\s+(\d{1,2})/);
+        if (match) {
+          return { month: match[1].toUpperCase(), day: match[2].padStart(2, '0') };
+        }
+      }
+      return { month: 'DEC', day: fallbackIdx === 0 ? '29' : '27' };
+    };
+
     return (
       <section key={sec?.id || 'sec-news-blog'} id="blog-section" className="py-20 md:py-28 bg-[#0f0f10] text-white">
         <div className="max-w-[1240px] mx-auto px-6">
@@ -844,62 +883,51 @@ export default function StylistEditorialHome({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            <div 
-              onClick={() => onNavigate?.('blogs')}
-              className="bg-[#18181a] border border-white/10 rounded-xs overflow-hidden group cursor-pointer hover:border-[#b58d59]/50 transition-all duration-300"
-            >
-              <div className="relative h-64 overflow-hidden">
-                <img 
-                  src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80" 
-                  alt="Whimsical Wardrobe"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="absolute top-4 left-4 bg-white/95 text-[#1a1a1a] px-3 py-1.5 text-center shadow-md">
-                  <span className="block text-[8px] uppercase tracking-wider font-bold text-[#777777]">DEC</span>
-                  <span className="block font-serif text-lg font-bold leading-none text-[#b58d59]">29</span>
+            {displayBlogs.map((b, bIdx) => {
+              const dateBadge = parseDateBadge(b.publishedAt, bIdx);
+              return (
+                <div 
+                  key={b.id || bIdx}
+                  onClick={() => b.slug ? onNavigate?.('blog-detail', b.slug) : onNavigate?.('blogs')}
+                  className="bg-[#18181a] border border-white/10 rounded-xs overflow-hidden group cursor-pointer hover:border-[#b58d59]/50 transition-all duration-300"
+                >
+                  <div className="relative h-64 overflow-hidden">
+                    <img 
+                      src={b.image || 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80'} 
+                      alt={b.title}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="absolute top-4 left-4 bg-white/95 text-[#1a1a1a] px-3 py-1.5 text-center shadow-md">
+                      <span className="block text-[8px] uppercase tracking-wider font-bold text-[#777777]">{dateBadge.month}</span>
+                      <span className="block font-serif text-lg font-bold leading-none text-[#b58d59]">{dateBadge.day}</span>
+                    </div>
+                  </div>
+                  <div className="p-6 space-y-2">
+                    <span className="text-[9px] uppercase tracking-[0.25em] text-[#caa26c] font-sans font-bold">
+                      {(b.category || 'Fashion Style').toUpperCase()}
+                    </span>
+                    <h3 className="font-serif text-xl font-normal text-white group-hover:text-[#caa26c] transition-colors leading-snug line-clamp-2">
+                      {b.title}
+                    </h3>
+                  </div>
                 </div>
-              </div>
-              <div className="p-6 space-y-2">
-                <span className="text-[9px] uppercase tracking-[0.25em] text-[#caa26c] font-sans font-bold">
-                  FASHION STYLE
-                </span>
-                <h3 className="font-serif text-xl font-normal text-white group-hover:text-[#caa26c] transition-colors leading-snug">
-                  How To Elevate Your Whimsical Wardrobe
-                </h3>
-              </div>
-            </div>
-
-            <div 
-              onClick={() => onNavigate?.('blogs')}
-              className="bg-[#18181a] border border-white/10 rounded-xs overflow-hidden group cursor-pointer hover:border-[#b58d59]/50 transition-all duration-300"
-            >
-              <div className="relative h-64 overflow-hidden">
-                <img 
-                  src="https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?auto=format&fit=crop&w=800&q=80" 
-                  alt="Women's Business Formal"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="absolute top-4 left-4 bg-white/95 text-[#1a1a1a] px-3 py-1.5 text-center shadow-md">
-                  <span className="block text-[8px] uppercase tracking-wider font-bold text-[#777777]">DEC</span>
-                  <span className="block font-serif text-lg font-bold leading-none text-[#b58d59]">27</span>
-                </div>
-              </div>
-              <div className="p-6 space-y-2">
-                <span className="text-[9px] uppercase tracking-[0.25em] text-[#caa26c] font-sans font-bold">
-                  BUSINESS STYLE
-                </span>
-                <h3 className="font-serif text-xl font-normal text-white group-hover:text-[#caa26c] transition-colors leading-snug">
-                  Women's Business Formal Attire To Promote Your Style
-                </h3>
-              </div>
-            </div>
+              );
+            })}
           </div>
 
-          <div className="flex justify-center items-center gap-2 mt-8">
-            <span className="w-2 h-2 rounded-full bg-[#caa26c]" />
-            <span className="w-2 h-2 rounded-full bg-white/20" />
+          <div className="flex flex-col items-center gap-5 mt-10">
+            <button
+              type="button"
+              onClick={() => onNavigate?.('blogs')}
+              className="text-[11px] font-sans font-bold uppercase tracking-[0.25em] text-[#caa26c] hover:text-white border border-[#caa26c]/40 hover:border-white/50 px-6 py-2.5 transition-colors cursor-pointer"
+            >
+              View All Journal Articles
+            </button>
+            <div className="flex justify-center items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#caa26c]" />
+              <span className="w-2 h-2 rounded-full bg-white/20" />
+            </div>
           </div>
         </div>
       </section>

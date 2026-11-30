@@ -1544,42 +1544,49 @@ export default function ShopifyPageBuilder({
                               </div>
 
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-                                {(blogs && blogs.length > 0 ? blogs.slice(0, 2) : [
+                                {(blogs && blogs.filter(b => b.status === 'Active').length > 0 ? blogs.filter(b => b.status === 'Active').slice(0, 2) : [
                                   {
                                     id: 'b1',
                                     title: 'How To Elevate Your Whimsical Wardrobe',
                                     category: 'FASHION STYLE',
+                                    publishedAt: 'Dec 29, 2026',
                                     image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80'
                                   },
                                   {
                                     id: 'b2',
                                     title: "Women's Business Formal Attire To Promote Your Style",
                                     category: 'BUSINESS STYLE',
+                                    publishedAt: 'Dec 27, 2026',
                                     image: 'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?auto=format&fit=crop&w=800&q=80'
                                   }
-                                ]).map((b: any, bIdx: number) => (
-                                  <div key={bIdx} className="bg-[#18181a] border border-white/10 rounded-xs overflow-hidden">
-                                    <div className="relative h-56 overflow-hidden">
-                                      <img 
-                                        src={b.image || 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80'} 
-                                        alt={b.title}
-                                        className="w-full h-full object-cover"
-                                      />
-                                      <div className="absolute top-3 left-3 bg-white/95 text-[#1a1a1a] px-2.5 py-1 text-center shadow-md">
-                                        <span className="block text-[7px] uppercase tracking-wider font-bold text-[#777777]">DEC</span>
-                                        <span className="block font-serif text-base font-bold leading-none text-[#b58d59]">{bIdx === 0 ? '29' : '27'}</span>
+                                ]).map((b: any, bIdx: number) => {
+                                  const dMatch = (b.publishedAt || '').match(/^([A-Za-z]{3})\s+(\d{1,2})/);
+                                  const badgeMonth = dMatch ? dMatch[1].toUpperCase() : 'DEC';
+                                  const badgeDay = dMatch ? dMatch[2].padStart(2, '0') : (bIdx === 0 ? '29' : '27');
+                                  return (
+                                    <div key={b.id || bIdx} className="bg-[#18181a] border border-white/10 rounded-xs overflow-hidden">
+                                      <div className="relative h-56 overflow-hidden">
+                                        <img 
+                                          src={b.image || 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80'} 
+                                          alt={b.title}
+                                          className="w-full h-full object-cover"
+                                        />
+                                        <div className="absolute top-3 left-3 bg-white/95 text-[#1a1a1a] px-2.5 py-1 text-center shadow-md">
+                                          <span className="block text-[7px] uppercase tracking-wider font-bold text-[#777777]">{badgeMonth}</span>
+                                          <span className="block font-serif text-base font-bold leading-none text-[#b58d59]">{badgeDay}</span>
+                                        </div>
+                                      </div>
+                                      <div className="p-5 space-y-1.5">
+                                        <span className="text-[8px] uppercase tracking-[0.25em] text-[#caa26c] font-sans font-bold block">
+                                          {b.category || 'FASHION STYLE'}
+                                        </span>
+                                        <h3 className="font-serif text-base font-normal text-white leading-snug line-clamp-2">
+                                          {b.title}
+                                        </h3>
                                       </div>
                                     </div>
-                                    <div className="p-5 space-y-1.5">
-                                      <span className="text-[8px] uppercase tracking-[0.25em] text-[#caa26c] font-sans font-bold block">
-                                        {b.category || 'FASHION STYLE'}
-                                      </span>
-                                      <h3 className="font-serif text-base font-normal text-white leading-snug line-clamp-2">
-                                        {b.title}
-                                      </h3>
-                                    </div>
-                                  </div>
-                                ))}
+                                  );
+                                })}
                               </div>
                             </div>
                           </div>

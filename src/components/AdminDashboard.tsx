@@ -629,7 +629,7 @@ export default function AdminDashboard({
     collections: 'collections',
     products: 'products',
     pages: 'pages',
-    blogs: 'blog-posts',
+    blogs: 'blog-post',
     files: 'files',
     customers: 'customers',
     discounts: 'discounts',
@@ -645,7 +645,9 @@ export default function AdminDashboard({
     collections: 'collections',
     products: 'products',
     pages: 'pages',
+    'blog-post': 'blogs',
     'blog-posts': 'blogs',
+    'blogs': 'blogs',
     files: 'files',
     customers: 'customers',
     discounts: 'discounts',
@@ -660,9 +662,9 @@ export default function AdminDashboard({
 
   const getInitialTab = (): SidebarTab => {
     try {
-      const path = window.location.pathname;
+      const path = window.location.pathname.replace(/\/+$/, '');
       if (path.startsWith('/admin-dashboard/')) {
-        const sub = path.replace('/admin-dashboard/', '');
+        const sub = path.replace('/admin-dashboard/', '').split('/')[0];
         if (pathToTabMap[sub]) {
           return pathToTabMap[sub];
         }
@@ -678,7 +680,7 @@ export default function AdminDashboard({
   // Sync state to URL
   useEffect(() => {
     try {
-      const path = window.location.pathname;
+      const path = window.location.pathname.replace(/\/+$/, '');
       const subPath = tabToPathMap[activeTab];
       const targetUrl = `/admin-dashboard/${subPath}`;
       if (path !== targetUrl) {
@@ -693,9 +695,9 @@ export default function AdminDashboard({
   useEffect(() => {
     const handlePopState = () => {
       try {
-        const path = window.location.pathname;
+        const path = window.location.pathname.replace(/\/+$/, '');
         if (path.startsWith('/admin-dashboard/')) {
-          const sub = path.replace('/admin-dashboard/', '');
+          const sub = path.replace('/admin-dashboard/', '').split('/')[0];
           if (pathToTabMap[sub] && pathToTabMap[sub] !== activeTab) {
             setActiveTab(pathToTabMap[sub]);
           }
@@ -1189,9 +1191,10 @@ export default function AdminDashboard({
   const [blogStatusFilter, setBlogStatusFilter] = useState<'All' | 'Active' | 'Draft' | 'Archived'>('All');
   const [selectedBlog, setSelectedBlog] = useState<BlogPost | null>(null);
   const [showAddBlog, setShowAddBlog] = useState(false);
+  const [blogFormError, setBlogFormError] = useState<string | null>(null);
   const [newBlogForm, setNewBlogForm] = useState<Partial<BlogPost>>({
     title: '', excerpt: '', content: '', image: '',
-    author: 'Admin', category: 'General', status: 'Active',
+    author: 'Jade Tailor', category: 'Fashion Style', status: 'Active',
     publishedAt: '', readTime: '5 min read', tags: []
   });
   const [blogTagsInput, setBlogTagsInput] = useState('');
@@ -2706,38 +2709,54 @@ export default function AdminDashboard({
     }, "Delete Discount");
   };
 
+  const computeReadTime = (htmlOrText: string) => {
+    const plain = (htmlOrText || '').replace(/<[^>]+>/g, ' ').trim();
+    const words = plain ? plain.split(/\s+/).length : 0;
+    const mins = Math.max(1, Math.ceil(words / 200));
+    return `${mins} min read`;
+  };
+
   const handleCreateBlog = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newBlogForm.title) return;
-    const slug = newBlogForm.slug || slugify(newBlogForm.title);
+    setBlogFormError(null);
+    if (!newBlogForm.title || !newBlogForm.title.trim()) {
+      setBlogFormError("Please enter a title for your blog post.");
+      return;
+    }
+    const baseSlug = slugify(newBlogForm.slug || newBlogForm.title) || `post-${Date.now()}`;
     
-    if (blogs.some(b => b.slug === slug)) {
-      alert("A blog post with this slug already exists! Slugs must be unique.");
+    if (blogs.some(b => b.slug === baseSlug)) {
+      setBlogFormError("A blog post with this URL handle (slug) already exists. Please customize the slug below.");
       return;
     }
 
     const tags = blogTagsInput.split(',').map(t => t.trim()).filter(Boolean);
+    const contentText = newBlogForm.content || '';
+    const autoReadTime = newBlogForm.readTime && newBlogForm.readTime.trim() && newBlogForm.readTime !== '5 min read'
+      ? newBlogForm.readTime.trim()
+      : computeReadTime(contentText);
 
     const createdBlog: BlogPost = {
       id: 'blog-' + Date.now(),
-      title: newBlogForm.title,
-      slug: slug,
-      excerpt: newBlogForm.excerpt || '',
-      content: newBlogForm.content || '',
-      image: newBlogForm.image || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80',
-      author: newBlogForm.author || 'Store Owner',
-      category: newBlogForm.category || 'General',
+      title: newBlogForm.title.trim(),
+      slug: baseSlug,
+      excerpt: (newBlogForm.excerpt || '').trim(),
+      content: contentText,
+      image: (newBlogForm.image || '').trim() || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80',
+      author: (newBlogForm.author || '').trim() || 'Jade Tailor',
+      category: (newBlogForm.category || '').trim() || 'Fashion Style',
       status: (newBlogForm.status as 'Active' | 'Draft' | 'Archived') || 'Active',
-      publishedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
-      readTime: newBlogForm.readTime || '5 min read',
+      publishedAt: (newBlogForm.publishedAt || '').trim() || new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+      readTime: autoReadTime,
       tags: tags.length > 0 ? tags : ['General']
     };
 
     onUpdateBlogs([createdBlog, ...blogs]);
     setShowAddBlog(false);
+    setBlogFormError(null);
     setNewBlogForm({
       title: '', excerpt: '', content: '', image: '',
-      author: 'Admin', category: 'General', status: 'Active',
+      author: 'Jade Tailor', category: 'Fashion Style', status: 'Active',
       publishedAt: '', readTime: '5 min read', tags: []
     });
     setBlogTagsInput('');
@@ -2745,11 +2764,16 @@ export default function AdminDashboard({
 
   const handleUpdateBlog = (e: React.FormEvent) => {
     e.preventDefault();
+    setBlogFormError(null);
     if (!selectedBlog) return;
-    const updatedSlug = selectedBlog.slug || slugify(selectedBlog.title);
+    if (!selectedBlog.title || !selectedBlog.title.trim()) {
+      setBlogFormError("Please enter a title for your blog post.");
+      return;
+    }
+    const updatedSlug = slugify(selectedBlog.slug || selectedBlog.title) || `post-${Date.now()}`;
     
     if (blogs.some(b => b.slug === updatedSlug && b.id !== selectedBlog.id)) {
-      alert("A blog post with this slug already exists! Slugs must be unique.");
+      setBlogFormError("A blog post with this URL handle (slug) already exists. Please use a unique slug.");
       return;
     }
 
@@ -2757,12 +2781,16 @@ export default function AdminDashboard({
 
     const updatedBlog: BlogPost = {
       ...selectedBlog,
+      title: selectedBlog.title.trim(),
       slug: updatedSlug,
-      tags: tags
+      image: (selectedBlog.image || '').trim() || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80',
+      readTime: (selectedBlog.readTime || '').trim() || computeReadTime(selectedBlog.content),
+      tags: tags.length > 0 ? tags : ['General']
     };
 
     onUpdateBlogs(blogs.map(b => b.id === selectedBlog.id ? updatedBlog : b));
     setSelectedBlog(null);
+    setBlogFormError(null);
     setBlogTagsInput('');
   };
 
@@ -3007,7 +3035,7 @@ export default function AdminDashboard({
                 { id: 'collections', label: 'Collections', icon: Building },
                 { id: 'products', label: 'Products', icon: ShoppingBag },
                 { id: 'pages', label: 'Page Builder', icon: FileCode },
-                { id: 'blogs', label: 'Blog Posts', icon: Layout },
+                { id: 'blogs', label: 'Blog Post', icon: BookOpen, badge: blogs.length },
                 { id: 'files', label: 'Files Manager', icon: HardDrive },
                 { id: 'customers', label: 'Customers', icon: Users },
                 { id: 'discounts', label: 'Discounts', icon: Percent },
@@ -3113,7 +3141,7 @@ export default function AdminDashboard({
             <div>
               <span className="text-[10px] text-[#05164e] bg-[#e8ecf8] font-black uppercase py-1 px-3 rounded-full border border-[#c5d0f1]">Admin Dashboard</span>
               <h1 className="text-2xl font-black text-slate-900 mt-2 capitalize flex items-center gap-2">
-                {activeTab} Management Panel
+                {activeTab === 'blogs' ? 'Blog Post' : activeTab} Management Panel
               </h1>
             </div>
             
@@ -5615,14 +5643,18 @@ export default function AdminDashboard({
                                       {sec.settings.title || 'News'} <span className="italic text-[#caa26c]">{sec.settings.italicTitle || '& Blog'}</span>
                                     </h4>
                                     <div className="grid grid-cols-2 gap-2 pt-1 text-left">
-                                      <div className="bg-[#18181a] p-2 rounded border border-white/10 space-y-1">
-                                        <span className="text-[7px] text-[#caa26c] font-bold uppercase tracking-wider">FASHION STYLE</span>
-                                        <h5 className="font-serif text-[9px] text-white truncate">How To Elevate Your Whimsical Wardrobe</h5>
-                                      </div>
-                                      <div className="bg-[#18181a] p-2 rounded border border-white/10 space-y-1">
-                                        <span className="text-[7px] text-[#caa26c] font-bold uppercase tracking-wider">BUSINESS STYLE</span>
-                                        <h5 className="font-serif text-[9px] text-white truncate">Women's Business Formal Attire</h5>
-                                      </div>
+                                      {(blogs.filter(b => b.status === 'Active').length > 0
+                                        ? blogs.filter(b => b.status === 'Active').slice(0, 2)
+                                        : [
+                                            { id: 'b1', category: 'FASHION STYLE', title: 'How To Elevate Your Whimsical Wardrobe' },
+                                            { id: 'b2', category: 'BUSINESS STYLE', title: "Women's Business Formal Attire" }
+                                          ]
+                                      ).map((b: any, idx: number) => (
+                                        <div key={b.id || idx} className="bg-[#18181a] p-2 rounded border border-white/10 space-y-1">
+                                          <span className="text-[7px] text-[#caa26c] font-bold uppercase tracking-wider">{b.category || 'STYLE'}</span>
+                                          <h5 className="font-serif text-[9px] text-white truncate">{b.title}</h5>
+                                        </div>
+                                      ))}
                                     </div>
                                   </div>
                                 )}
@@ -6121,7 +6153,7 @@ export default function AdminDashboard({
                                     <div className="grid gap-2" style={{
                                       gridTemplateColumns: `repeat(${sec.settings.columnsDesktop || 3}, minmax(0, 1fr))`
                                     }}>
-                                      {(blogs && blogs.length > 0 ? blogs.slice(0, sec.settings.columnsDesktop || 3) : [
+                                      {(blogs && blogs.filter(b => b.status === 'Active').length > 0 ? blogs.filter(b => b.status === 'Active').slice(0, sec.settings.columnsDesktop || 3) : [
                                         { id: '1', title: 'The Anatomy of 450GSM Organic Heavyweight Fleece', category: 'Materials', date: 'June 19, 2026', image: 'https://images.unsplash.com/photo-1543257580-7269da773bf5?auto=format&fit=crop&w=200&q=80' },
                                         { id: '2', title: 'Why Hand-Cut Tailoring Outlasts Fast Trends', category: 'Craftsmanship', date: 'June 18, 2026', image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=200&q=80' },
                                         { id: '3', title: 'Building an Enduring Capsule: 7 Core Silhouettes', category: 'Wardrobe', date: 'June 17, 2026', image: 'https://images.unsplash.com/photo-1576186726115-4d51596775d1?auto=format&fit=crop&w=200&q=80' }
@@ -9371,10 +9403,11 @@ export default function AdminDashboard({
 
                 <button
                   onClick={() => {
+                    setBlogFormError(null);
                     setNewBlogForm({
                       title: '', excerpt: '', content: '', image: '',
-                      author: 'Admin', category: 'General', status: 'Active',
-                      publishedAt: '', readTime: '5 min read', tags: []
+                      author: 'Jade Tailor', category: 'Fashion Style', status: 'Active',
+                      publishedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }), readTime: '5 min read', tags: []
                     });
                     setBlogTagsInput('');
                     setShowAddBlog(true);
@@ -9419,6 +9452,7 @@ export default function AdminDashboard({
                               />
                               <div>
                                 <h4 className="font-bold text-slate-900 text-xs hover:text-indigo-650 transition cursor-pointer" onClick={() => {
+                                  setBlogFormError(null);
                                   setSelectedBlog(blog);
                                   setBlogTagsInput(blog.tags.join(', '));
                                 }}>{blog.title}</h4>
@@ -9440,7 +9474,7 @@ export default function AdminDashboard({
                           </td>
                           <td className="p-4 text-slate-500">
                             <div className="font-semibold text-slate-700">{blog.readTime}</div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">{blog.content ? blog.content.split(/\s+/).length : 0} words</div>
+                            <div className="text-[10px] text-slate-400 mt-0.5">{blog.content ? blog.content.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length : 0} words</div>
                           </td>
                           <td className="p-4">
                             <span className={`inline-block py-0.5 px-2 rounded-full font-black text-[9px] uppercase tracking-wide border ${
@@ -9458,12 +9492,23 @@ export default function AdminDashboard({
                           </td>
                           <td className="p-4">
                             <div className="flex items-center justify-center gap-2">
+                              {onNavigateToPage && (
+                                <button
+                                  type="button"
+                                  onClick={() => onNavigateToPage(`/blogs/${blog.slug}`)}
+                                  className="p-1.5 text-indigo-600 hover:text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100 rounded-md border border-indigo-200/70 transition cursor-pointer"
+                                  title="View Live Blog Post"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                               <button 
                                 onClick={() => {
+                                  setBlogFormError(null);
                                   setSelectedBlog(blog);
                                   setBlogTagsInput(blog.tags.join(', '));
                                 }}
-                                className="p-1 px-1.5 text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-md border border-slate-200 transition cursor-pointer"
+                                className="p-1 px-2 text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-md border border-slate-200 transition cursor-pointer"
                                 title="Edit Article"
                               >
                                 Edit
@@ -9562,7 +9607,7 @@ export default function AdminDashboard({
             return (
               <div className="max-w-6xl mx-auto space-y-6 text-xs text-left bg-slate-50/50 p-6 rounded-2xl border border-slate-100">
                 {/* Top breadcrumb navigation row */}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                     <FileEdit className="h-4 w-4 text-slate-600" />
                     <span>›</span>
@@ -9570,14 +9615,37 @@ export default function AdminDashboard({
                       {isEdit ? 'Edit blog post' : 'Add blog post'}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => { setShowAddBlog(false); setSelectedBlog(null); }}
-                    className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white shadow-xs hover:bg-slate-50 transition cursor-pointer"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" /> Back to blog posts
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {isEdit && onNavigateToPage && slugValue && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigateToPage(`/blogs/${slugValue}`)}
+                        className="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 shadow-xs hover:bg-indigo-100 transition cursor-pointer"
+                      >
+                        <Eye className="h-3.5 w-3.5" /> View Live Post
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setShowAddBlog(false); setSelectedBlog(null); setBlogFormError(null); }}
+                      className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white shadow-xs hover:bg-slate-50 transition cursor-pointer"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back to blog posts
+                    </button>
+                  </div>
                 </div>
+
+                {blogFormError && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+                      <span>{blogFormError}</span>
+                    </div>
+                    <button type="button" onClick={() => setBlogFormError(null)} className="text-rose-500 hover:text-rose-800 cursor-pointer">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
 
                 {/* Two-column layout */}
                 <form 
@@ -9693,7 +9761,7 @@ export default function AdminDashboard({
                             onChange={() => setStatusValue('Active')} 
                             className="h-3.5 w-3.5 text-slate-900 focus:ring-slate-900 border-slate-305"
                           />
-                          <span>Visible</span>
+                          <span>Visible (Active)</span>
                         </label>
                         <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-slate-700">
                           <input 
@@ -9703,14 +9771,24 @@ export default function AdminDashboard({
                             onChange={() => setStatusValue('Draft')} 
                             className="h-3.5 w-3.5 text-slate-900 focus:ring-slate-900 border-slate-305"
                           />
-                          <span>Hidden</span>
+                          <span>Hidden (Draft)</span>
+                        </label>
+                        <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-slate-700">
+                          <input 
+                            type="radio" 
+                            name="visibility" 
+                            checked={statusValue === 'Archived'} 
+                            onChange={() => setStatusValue('Archived')} 
+                            className="h-3.5 w-3.5 text-slate-900 focus:ring-slate-900 border-slate-305"
+                          />
+                          <span>Archived</span>
                         </label>
                       </div>
                     </div>
 
                     {/* Image Card */}
-                    <div className="bg-white border border-slate-200 shadow-xs rounded-xl p-4 text-left">
-                      <label className="block text-slate-700 font-semibold text-xs mb-3">Image</label>
+                    <div className="bg-white border border-slate-200 shadow-xs rounded-xl p-4 text-left space-y-3">
+                      <label className="block text-slate-700 font-semibold text-xs">Featured Image</label>
                       
                       {imageValue ? (
                         <div className="relative border border-slate-200 rounded-xl overflow-hidden group bg-slate-50">
@@ -9785,6 +9863,17 @@ export default function AdminDashboard({
                           </span>
                         </div>
                       )}
+
+                      <div>
+                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Or Image URL</label>
+                        <input
+                          type="url"
+                          placeholder="https://images.unsplash.com/..."
+                          value={imageValue}
+                          onChange={(e) => setImageValue(e.target.value)}
+                          className="w-full text-[11px] font-medium border border-slate-200 p-2 rounded-lg bg-slate-50 focus:outline-none focus:ring-1 focus:ring-slate-400"
+                        />
+                      </div>
                     </div>
 
                     {/* Organization Card */}
@@ -9795,7 +9884,7 @@ export default function AdminDashboard({
                         <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Author</label>
                         <input
                           type="text"
-                          placeholder="e.g., neha bhardwaz"
+                          placeholder="e.g., Jade Tailor"
                           value={authorValue}
                           onChange={(e) => setAuthorValue(e.target.value)}
                           className="w-full text-xs font-semibold border border-slate-200 p-2 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
@@ -9803,19 +9892,42 @@ export default function AdminDashboard({
                       </div>
 
                       <div>
-                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Blog</label>
+                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Category</label>
                         <select
                           value={categoryValue}
                           onChange={(e) => setCategoryValue(e.target.value)}
                           className="w-full text-xs font-semibold border border-slate-200 p-2 rounded-lg bg-white focus:outline-none cursor-pointer text-slate-750"
                         >
+                          {!['Fashion Style', 'Business Style', 'Wardrobe Guide', 'Style Advice', 'News', 'Buying Guides', 'Tips & Hacks', 'Industry Trends', 'General'].includes(categoryValue) && categoryValue && (
+                            <option value={categoryValue}>{categoryValue}</option>
+                          )}
+                          <option value="Fashion Style">Fashion Style</option>
+                          <option value="Business Style">Business Style</option>
+                          <option value="Wardrobe Guide">Wardrobe Guide</option>
+                          <option value="Style Advice">Style Advice</option>
                           <option value="News">News</option>
-                          <option value="Chemistry & Science">Chemistry & Science</option>
                           <option value="Buying Guides">Buying Guides</option>
                           <option value="Tips & Hacks">Tips & Hacks</option>
                           <option value="Industry Trends">Industry Trends</option>
                           <option value="General">General</option>
                         </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Read Time</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., 4 min read"
+                          value={isEdit ? (selectedBlog?.readTime || '') : (newBlogForm.readTime || '')}
+                          onChange={(e) => {
+                            if (isEdit) {
+                              setSelectedBlog({ ...selectedBlog!, readTime: e.target.value });
+                            } else {
+                              setNewBlogForm({ ...newBlogForm, readTime: e.target.value });
+                            }
+                          }}
+                          className="w-full text-xs font-semibold border border-slate-200 p-2 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
+                        />
                       </div>
 
                       <div>
@@ -9851,7 +9963,7 @@ export default function AdminDashboard({
                   <div className="lg:col-span-3 pt-4 border-t border-slate-200/60 flex justify-end gap-3">
                     <button
                       type="button"
-                      onClick={() => { setShowAddBlog(false); setSelectedBlog(null); }}
+                      onClick={() => { setShowAddBlog(false); setSelectedBlog(null); setBlogFormError(null); }}
                       className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-2 px-5 rounded-lg cursor-pointer text-xs transition shadow-2xs"
                     >
                       Cancel

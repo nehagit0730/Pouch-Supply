@@ -800,10 +800,23 @@ export default function App() {
       tab = 'frontend-account';
     } else if (tab === 'frontend-checkout') {
       url = '/pages/checkout';
-    } else if (tab === 'blogs') {
+    } else if (tab === 'blogs' || tab === '/blogs' || tab === '/blogs/') {
       url = '/blogs';
+      tab = 'blogs';
     } else if (tab === 'blog-detail' && productId) {
-      url = `/blogs/${productId}`;
+      const cleanSlug = productId.replace(/^\/+/, '').replace(/^blogs\//, '');
+      url = `/blogs/${cleanSlug}`;
+      productId = cleanSlug;
+    } else if (tab.startsWith('/blogs/') || tab.startsWith('blogs/')) {
+      const cleanSlug = tab.replace(/^\/+/, '').replace(/^blogs\//, '').replace(/\/+$/, '');
+      if (cleanSlug) {
+        url = `/blogs/${cleanSlug}`;
+        tab = 'blog-detail';
+        productId = cleanSlug;
+      } else {
+        url = '/blogs';
+        tab = 'blogs';
+      }
     } else if (tab === 'product-detail' && productId) {
       const [cleanProdId, queryStr] = productId.split('?');
       const prod = products.find(p => p.id === cleanProdId || p.slug === cleanProdId);
@@ -952,7 +965,7 @@ export default function App() {
       } else if (path === '/blogs' || path === '/blogs/') {
         setCurrentTab('blogs');
       } else if (path.startsWith('/blogs/')) {
-        const slug = path.replace('/blogs/', '');
+        const slug = decodeURIComponent(path.replace('/blogs/', '').replace(/\/+$/, ''));
         setSelectedBlogSlug(slug);
         setCurrentTab('blog-detail');
       } else if (path.startsWith('/pages/')) {
@@ -1844,7 +1857,10 @@ export default function App() {
               customPages={customPages}
               onUpdateCustomPages={setCustomPages}
               blogs={blogs}
-              onUpdateBlogs={setBlogs}
+              onUpdateBlogs={(nextBlogs) => {
+                loadedBlogsSuccess.current = true;
+                setBlogs(nextBlogs);
+              }}
               layoutSettings={layoutSettings}
               onUpdateLayoutSettings={handleUpdateLayoutSettings}
               recycleBin={recycleBin}
@@ -2268,7 +2284,7 @@ export default function App() {
 
                       {/* Categories chips list */}
                       <div className="flex flex-wrap gap-1.5 w-full md:w-auto overflow-x-auto scrollbar-none">
-                        {['All', 'Chemistry & Science', 'Buying Guides', 'Tips & Hacks', 'Industry Trends', 'General'].map(cat => (
+                        {['All', ...Array.from(new Set(activeBlogs.map(b => b.category).filter(Boolean)))].map(cat => (
                           <button
                             key={cat}
                             onClick={() => setSelectedFrontCategory(cat)}
@@ -2442,7 +2458,7 @@ export default function App() {
 
             {/* FRONTEND VIEW - SINGLE EDITORIAL BLOG POST READER */}
             {currentTab === 'blog-detail' && (() => {
-              const matchedBlog = blogs.find(b => b.slug === selectedBlogSlug);
+              const matchedBlog = blogs.find(b => b.slug === selectedBlogSlug || b.slug?.toLowerCase() === (selectedBlogSlug || '').toLowerCase());
               
               if (!matchedBlog) {
                 return (
@@ -2455,7 +2471,7 @@ export default function App() {
                       <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight">Article Not Found</h1>
                     </div>
                     <p className="text-slate-500 max-w-sm mx-auto text-xs leading-relaxed">
-                      This specific scientific or buying article does not exist, or has been temporarily unpublished by the store administrators.
+                      This specific editorial article does not exist, or has been temporarily unpublished by the store administrators.
                     </p>
                     <button
                       onClick={() => navigateToTab('blogs')}
@@ -2467,9 +2483,19 @@ export default function App() {
                 );
               }
 
-              // Custom quick markdown paragraphs formatter helper
-              const renderMarkdown = (text: string) => {
+              // Render both rich HTML from BlogContentEditor and plain-text / markdown posts
+              const renderArticleContent = (text: string) => {
                 if (!text) return null;
+                const looksLikeHtml = /<(p|div|h1|h2|h3|h4|ul|ol|li|table|img|iframe|strong|em|blockquote|br|a)\b/i.test(text);
+                if (looksLikeHtml) {
+                  return (
+                    <div
+                      className="text-xs sm:text-sm leading-relaxed text-slate-700 space-y-4 [&_h1]:text-2xl sm:[&_h1]:text-3xl [&_h1]:font-black [&_h1]:text-slate-900 [&_h1]:mt-8 [&_h1]:mb-3 [&_h2]:text-lg sm:[&_h2]:text-xl [&_h2]:font-black [&_h2]:text-slate-900 [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:border-b [&_h2]:border-slate-100 [&_h2]:pb-2 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-slate-800 [&_h3]:mt-5 [&_h3]:mb-2 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-3 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-3 [&_ol]:space-y-1.5 [&_a]:text-indigo-600 [&_a]:underline [&_img]:rounded-xl [&_img]:my-4 [&_img]:max-w-full"
+                      dangerouslySetInnerHTML={{ __html: text }}
+                    />
+                  );
+                }
+
                 return text.split('\n\n').map((paragraph, index) => {
                   const trimmed = paragraph.trim();
                   if (!trimmed) return null;
@@ -2494,7 +2520,7 @@ export default function App() {
                     );
                   }
                   
-                  let cleanHTML = trimmed
+                  const cleanHTML = trimmed
                     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                     .replace(/\*(.*?)\*/g, '<em>$1</em>');
                     
@@ -2571,13 +2597,15 @@ export default function App() {
                       </div>
 
                       {/* Excerpt spotlight */}
-                      <div className="mx-6 sm:mx-10 mt-6 p-4 rounded-xl border-l-4 border-slate-900 bg-slate-50 text-xs sm:text-sm text-slate-650 font-medium leading-relaxed">
-                        {matchedBlog.excerpt}
-                      </div>
+                      {matchedBlog.excerpt && (
+                        <div className="mx-6 sm:mx-10 mt-6 p-4 rounded-xl border-l-4 border-slate-900 bg-slate-50 text-xs sm:text-sm text-slate-650 font-medium leading-relaxed">
+                          {matchedBlog.excerpt}
+                        </div>
+                      )}
 
                       {/* Article Story Box */}
                       <div className="p-6 sm:p-10 pt-4">
-                        {renderMarkdown(matchedBlog.content)}
+                        {renderArticleContent(matchedBlog.content)}
                       </div>
 
                     </article>

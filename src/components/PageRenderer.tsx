@@ -1787,26 +1787,26 @@ export default function PageRenderer({
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-                        {(allBlogs && allBlogs.length > 0 ? allBlogs.slice(0, 2) : [
+                        {(allBlogs && allBlogs.filter(b => b.status === 'Active').length > 0 ? allBlogs.filter(b => b.status === 'Active').slice(0, 2) : [
                           {
                             id: 'b1',
                             title: 'How To Elevate Your Whimsical Wardrobe',
                             category: 'FASHION STYLE',
                             image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
-                            date: 'OCTOBER 2026'
+                            publishedAt: 'Dec 29, 2026'
                           },
                           {
                             id: 'b2',
                             title: 'Top 7 Capsule Essentials To Own This Season',
                             category: 'STYLE ADVICE',
                             image: 'https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&fit=crop&w=800&q=80',
-                            date: 'OCTOBER 2026'
+                            publishedAt: 'Dec 27, 2026'
                           }
                         ]).map((b: any, bIdx: number) => (
                           <div 
-                            key={bIdx} 
+                            key={b.id || bIdx} 
                             className="group bg-[#1a1a1d] rounded-2xl overflow-hidden border border-white/10 hover:border-[#b58d59]/50 transition-all cursor-pointer shadow-lg"
-                            onClick={() => handleLinkClick('blogs')}
+                            onClick={() => b.slug ? onNavigate('blog-detail', b.slug) : handleLinkClick('blogs')}
                           >
                             <div className="h-52 overflow-hidden bg-slate-900">
                               <img 
@@ -1816,9 +1816,16 @@ export default function PageRenderer({
                               />
                             </div>
                             <div className="p-5 space-y-1.5">
-                              <span className="text-[8px] uppercase tracking-[0.25em] text-[#caa26c] font-sans font-bold block">
-                                {b.category || 'FASHION STYLE'}
-                              </span>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[8px] uppercase tracking-[0.25em] text-[#caa26c] font-sans font-bold block">
+                                  {b.category || 'FASHION STYLE'}
+                                </span>
+                                {(b.publishedAt || b.date) && (
+                                  <span className="text-[9px] text-white/50 font-sans">
+                                    {b.publishedAt || b.date}
+                                  </span>
+                                )}
+                              </div>
                               <h3 className="font-serif text-base font-normal text-white leading-snug line-clamp-2">
                                 {b.title}
                               </h3>
@@ -2630,7 +2637,7 @@ export default function PageRenderer({
                             </div>
                             <div className="p-3.5 flex flex-col justify-between flex-1 space-y-3">
                               <div className="space-y-1.5">
-                                <span className="text-[10px] font-bold text-slate-400">{b.date}</span>
+                                <span className="text-[10px] font-bold text-slate-400">{(b as any).publishedAt || (b as any).date}</span>
                                 <h3 className="font-extrabold text-base text-slate-850 group-hover:text-indigo-650 transition-colors line-clamp-2 leading-tight">
                                   {b.title}
                                 </h3>
