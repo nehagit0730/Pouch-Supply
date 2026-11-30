@@ -2029,8 +2029,22 @@ export default function AdminDashboard({
         triggerConfirm(`Do you want to MERGE these ${importedList.length} blog posts with your existing blog posts list?`, () => {
           const existingIds = new Set(blogs.map(b => b.id));
           const merged = [...blogs];
-          importedList.forEach(item => {
-            if (item && item.id) {
+          importedList.forEach(raw => {
+            if (raw && raw.id) {
+              const item: BlogPost = {
+                ...raw,
+                title: raw.title || 'Untitled Post',
+                slug: raw.slug || slugify(raw.title || raw.id),
+                excerpt: raw.excerpt || '',
+                content: raw.content || '',
+                image: raw.image || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80',
+                author: raw.author || 'Jade Tailor',
+                category: raw.category || 'General',
+                status: raw.status || 'Active',
+                publishedAt: raw.publishedAt || raw.date || new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+                readTime: raw.readTime || '4 min read',
+                tags: Array.isArray(raw.tags) ? raw.tags : (raw.category ? [raw.category] : ['General'])
+              };
               if (existingIds.has(item.id)) {
                 const idx = merged.findIndex(b => b.id === item.id);
                 if (idx !== -1) merged[idx] = item;
@@ -2862,10 +2876,13 @@ export default function AdminDashboard({
   }, [discounts, discountQuery]);
 
   const filteredBlogs = useMemo(() => {
-    return blogs.filter(b => {
-      const matchesSearch = b.title.toLowerCase().includes(blogQuery.toLowerCase()) || 
-                            b.excerpt.toLowerCase().includes(blogQuery.toLowerCase()) ||
-                            b.tags.some(t => t.toLowerCase().includes(blogQuery.toLowerCase()));
+    const q = (blogQuery || '').toLowerCase();
+    return (Array.isArray(blogs) ? blogs : []).filter(b => {
+      if (!b) return false;
+      const safeTags = Array.isArray(b.tags) ? b.tags : [];
+      const matchesSearch = (b.title || '').toLowerCase().includes(q) || 
+                            (b.excerpt || '').toLowerCase().includes(q) ||
+                            safeTags.some(t => (t || '').toLowerCase().includes(q));
       const matchesStatus = blogStatusFilter === 'All' || b.status === blogStatusFilter;
       return matchesSearch && matchesStatus;
     });
@@ -9440,25 +9457,40 @@ export default function AdminDashboard({
                         <td colSpan={7} className="text-center py-12 text-slate-400">No blog posts found matching criteria.</td>
                       </tr>
                     ) : (
-                      filteredBlogs.map(blog => (
+                      filteredBlogs.map(blog => {
+                        const safeTags = Array.isArray(blog.tags) ? blog.tags : [];
+                        const safeSlug = blog.slug || slugify(blog.title || blog.id);
+                        const safePublishedAt = blog.publishedAt || (blog as any).date || '—';
+                        const safeReadTime = blog.readTime || computeReadTime(blog.content || '');
+                        const safeImage = blog.image || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80';
+                        const openEditBlog = () => {
+                          setBlogFormError(null);
+                          setSelectedBlog({
+                            ...blog,
+                            slug: safeSlug,
+                            excerpt: blog.excerpt || '',
+                            content: blog.content || '',
+                            publishedAt: safePublishedAt === '—' ? '' : safePublishedAt,
+                            readTime: safeReadTime,
+                            tags: safeTags
+                          });
+                          setBlogTagsInput(safeTags.join(', '));
+                        };
+                        return (
                         <tr key={blog.id} className="hover:bg-slate-50/50">
                           <td className="p-4">
                             <div className="flex items-center gap-3 min-w-[280px]">
                               <img 
-                                src={blog.image} 
-                                alt={blog.title} 
+                                src={safeImage} 
+                                alt={blog.title || 'Blog Post'} 
                                 referrerPolicy="no-referrer"
                                 className="w-12 h-12 object-cover rounded-lg border border-slate-150 shrink-0" 
                               />
                               <div>
-                                <h4 className="font-bold text-slate-900 text-xs hover:text-indigo-650 transition cursor-pointer" onClick={() => {
-                                  setBlogFormError(null);
-                                  setSelectedBlog(blog);
-                                  setBlogTagsInput(blog.tags.join(', '));
-                                }}>{blog.title}</h4>
-                                <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5 max-w-xs">{blog.excerpt}</p>
+                                <h4 className="font-bold text-slate-900 text-xs hover:text-indigo-650 transition cursor-pointer" onClick={openEditBlog}>{blog.title || 'Untitled Post'}</h4>
+                                <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5 max-w-xs">{blog.excerpt || ''}</p>
                                 <div className="flex flex-wrap gap-1 mt-1">
-                                  {blog.tags.map((t, idx) => (
+                                  {safeTags.map((t, idx) => (
                                     <span key={idx} className="bg-slate-50 text-[9px] text-slate-500 rounded px-1.5 font-medium border border-slate-150">#{t}</span>
                                   ))}
                                 </div>
@@ -9466,14 +9498,14 @@ export default function AdminDashboard({
                             </div>
                           </td>
                           <td className="p-4">
-                            <div className="font-semibold text-slate-800">{blog.author}</div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">{blog.category}</div>
+                            <div className="font-semibold text-slate-800">{blog.author || 'Jade Tailor'}</div>
+                            <div className="text-[10px] text-slate-400 mt-0.5">{blog.category || 'General'}</div>
                           </td>
                           <td className="p-4 font-mono text-[10px] text-slate-500">
-                            /blogs/{blog.slug}
+                            /blogs/{safeSlug}
                           </td>
                           <td className="p-4 text-slate-500">
-                            <div className="font-semibold text-slate-700">{blog.readTime}</div>
+                            <div className="font-semibold text-slate-700">{safeReadTime}</div>
                             <div className="text-[10px] text-slate-400 mt-0.5">{blog.content ? blog.content.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length : 0} words</div>
                           </td>
                           <td className="p-4">
@@ -9484,18 +9516,18 @@ export default function AdminDashboard({
                                 ? 'bg-gray-100 text-gray-700 border-gray-200' 
                                 : 'bg-amber-50 text-amber-700 border-amber-150'
                             }`}>
-                              {blog.status}
+                              {blog.status || 'Active'}
                             </span>
                           </td>
                           <td className="p-4 text-slate-500 font-semibold text-[11px]">
-                            {blog.publishedAt}
+                            {safePublishedAt}
                           </td>
                           <td className="p-4">
                             <div className="flex items-center justify-center gap-2">
                               {onNavigateToPage && (
                                 <button
                                   type="button"
-                                  onClick={() => onNavigateToPage(`/blogs/${blog.slug}`)}
+                                  onClick={() => onNavigateToPage(`/blogs/${safeSlug}`)}
                                   className="p-1.5 text-indigo-600 hover:text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100 rounded-md border border-indigo-200/70 transition cursor-pointer"
                                   title="View Live Blog Post"
                                 >
@@ -9503,11 +9535,7 @@ export default function AdminDashboard({
                                 </button>
                               )}
                               <button 
-                                onClick={() => {
-                                  setBlogFormError(null);
-                                  setSelectedBlog(blog);
-                                  setBlogTagsInput(blog.tags.join(', '));
-                                }}
+                                onClick={openEditBlog}
                                 className="p-1 px-2 text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-md border border-slate-200 transition cursor-pointer"
                                 title="Edit Article"
                               >
@@ -9523,7 +9551,8 @@ export default function AdminDashboard({
                             </div>
                           </td>
                         </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

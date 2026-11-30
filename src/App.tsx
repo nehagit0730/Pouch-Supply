@@ -162,8 +162,36 @@ export default function App() {
     return safeLoadFromLocalStorage<Discount[]>('ps_discounts', INITIAL_DISCOUNTS);
   });
 
+  const normalizeBlogPost = (b: any): BlogPost => {
+    const title = (b?.title || 'Untitled Post').toString();
+    const rawSlug = (b?.slug || '').toString().trim();
+    const fallbackSlug = title.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/\-\-+/g, '-') || (b?.id || `post-${Date.now()}`);
+    const tags = Array.isArray(b?.tags)
+      ? b.tags.filter(Boolean).map((t: any) => String(t))
+      : typeof b?.tags === 'string'
+        ? b.tags.split(',').map((t: string) => t.trim()).filter(Boolean)
+        : b?.category
+          ? [String(b.category)]
+          : ['General'];
+    return {
+      id: b?.id || `blog-${Date.now()}`,
+      title,
+      slug: rawSlug || fallbackSlug,
+      excerpt: b?.excerpt || '',
+      content: b?.content || '',
+      image: b?.image || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80',
+      author: b?.author || 'Jade Tailor',
+      category: b?.category || 'General',
+      status: b?.status || 'Active',
+      publishedAt: b?.publishedAt || b?.date || new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+      readTime: b?.readTime || '4 min read',
+      tags
+    };
+  };
+
   const [blogs, setBlogs] = useState<BlogPost[]>(() => {
-    return safeLoadFromLocalStorage<BlogPost[]>('ps_blogs', INITIAL_BLOGS);
+    const loaded = safeLoadFromLocalStorage<BlogPost[]>('ps_blogs', INITIAL_BLOGS);
+    return Array.isArray(loaded) ? loaded.filter(Boolean).map(normalizeBlogPost) : INITIAL_BLOGS;
   });
 
   const [layoutSettings, setLayoutSettings] = useState<LayoutSettings>(() => {
@@ -559,7 +587,7 @@ export default function App() {
           loadedPagesSuccess.current = true;
         }
         if (Array.isArray(blogsRes)) {
-          const sanitizedBlogs = blogsRes.map(b => ({
+          const sanitizedBlogs = blogsRes.filter(Boolean).map(b => normalizeBlogPost({
             ...b,
             image: normalizeUrl(b.image)
           }));
@@ -2240,9 +2268,11 @@ export default function App() {
               
               // Filter active articles by query & category
               const filteredFrontBlogs = activeBlogs.filter(blog => {
-                const matchesQuery = blog.title.toLowerCase().includes(frontendBlogQuery.toLowerCase()) || 
-                                     blog.excerpt.toLowerCase().includes(frontendBlogQuery.toLowerCase()) ||
-                                     blog.tags.some(t => t.toLowerCase().includes(frontendBlogQuery.toLowerCase()));
+                const q = frontendBlogQuery.toLowerCase();
+                const safeTags = Array.isArray(blog.tags) ? blog.tags : [];
+                const matchesQuery = (blog.title || '').toLowerCase().includes(q) || 
+                                     (blog.excerpt || '').toLowerCase().includes(q) ||
+                                     safeTags.some(t => (t || '').toLowerCase().includes(q));
                 const matchesCategory = selectedFrontCategory === 'All' || blog.category === selectedFrontCategory;
                 return matchesQuery && matchesCategory;
               });
@@ -2336,7 +2366,7 @@ export default function App() {
                             <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">{featuredBlog.excerpt}</p>
                             
                             <div className="flex flex-wrap gap-1.5 pt-1">
-                              {featuredBlog.tags.map((t, idx) => (
+                              {(featuredBlog.tags || []).map((t, idx) => (
                                 <span key={idx} className="bg-slate-50 text-[10px] text-slate-500 rounded px-2 py-0.5 border">#{t}</span>
                               ))}
                             </div>
@@ -2589,7 +2619,7 @@ export default function App() {
                           </div>
 
                           <div className="flex flex-wrap gap-1">
-                            {matchedBlog.tags.map((t, idx) => (
+                            {(matchedBlog.tags || []).map((t, idx) => (
                               <span key={idx} className="bg-slate-50 text-[9px] text-slate-500 font-bold px-2 py-0.5 rounded border">#{t}</span>
                             ))}
                           </div>
