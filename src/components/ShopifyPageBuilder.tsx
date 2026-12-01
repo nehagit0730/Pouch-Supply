@@ -141,18 +141,25 @@ export default function ShopifyPageBuilder({
     }
   }, [selectedSectionId]);
 
-  // Close dropdowns when clicking outside
+  // Close dropdowns when clicking outside or pressing Escape
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (pageDropdownRef.current && !pageDropdownRef.current.contains(event.target as Node)) {
         setIsPageDropdownOpen(false);
       }
-      if (addSectionDropdownRef.current && !addSectionDropdownRef.current.contains(event.target as Node)) {
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsPageDropdownOpen(false);
         setIsAddSectionOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   // Currently selected section object
@@ -289,6 +296,7 @@ export default function ShopifyPageBuilder({
     });
     setSelectedSectionId(newSection.id);
     setIsAddSectionOpen(false);
+    setAddSectionQuery('');
     if (onDirtyChange) onDirtyChange(true);
   };
 
@@ -772,67 +780,19 @@ export default function ShopifyPageBuilder({
                 })}
               </div>
 
-              {/* Add Section Button with Dropdown (Shopify Feature from screenshot) */}
+              {/* Add Section Button (opens unclipped Section Picker modal) */}
               <div className="pt-2 relative" ref={addSectionDropdownRef}>
                 <button
                   type="button"
-                  onClick={() => setIsAddSectionOpen(!isAddSectionOpen)}
+                  onClick={() => {
+                    setAddSectionQuery('');
+                    setIsAddSectionOpen(true);
+                  }}
                   className="w-full py-2 px-3 border border-dashed border-slate-300 hover:border-[#005bd3] hover:bg-[#f0f6ff] text-[#005bd3] font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Add section</span>
                 </button>
-
-                {/* Add Section Dropdown Popover */}
-                {isAddSectionOpen && (
-                  <div className="absolute left-0 bottom-full mb-2 w-76 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100">
-                    <div className="p-2.5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Add Section</span>
-                      <button onClick={() => setIsAddSectionOpen(false)} className="text-slate-400 hover:text-slate-600">
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-
-                    {/* Search sections */}
-                    <div className="p-2 border-b border-slate-100">
-                      <div className="relative">
-                        <Search className="absolute left-2.5 top-2.5 h-3 w-3 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="Search sections..."
-                          value={addSectionQuery}
-                          onChange={(e) => setAddSectionQuery(e.target.value)}
-                          className="w-full pl-7 pr-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#005bd3]"
-                          autoFocus
-                        />
-                      </div>
-                    </div>
-
-                    {/* Templates list */}
-                    <div className="max-h-64 overflow-y-auto p-1.5 divide-y divide-slate-100 text-xs">
-                      {AVAILABLE_SECTION_TEMPLATES.filter(item =>
-                        item.label.toLowerCase().includes(addSectionQuery.toLowerCase()) ||
-                        item.desc.toLowerCase().includes(addSectionQuery.toLowerCase()) ||
-                        item.type.toLowerCase().includes(addSectionQuery.toLowerCase())
-                      ).map(t => (
-                        <button
-                          key={t.type}
-                          type="button"
-                          onClick={() => handleAddNewSection(t.type)}
-                          className="w-full text-left p-2 hover:bg-[#eef4ff] rounded-lg transition-colors flex items-center gap-2.5 cursor-pointer group"
-                        >
-                          <div className="p-1 rounded bg-slate-100 group-hover:bg-white text-slate-600 group-hover:text-[#005bd3] transition-colors shrink-0">
-                            {getSectionIcon(t.type)}
-                          </div>
-                          <div className="truncate">
-                            <span className="block font-bold text-slate-800 group-hover:text-[#005bd3] truncate">{t.label}</span>
-                            <span className="block text-[10px] text-slate-400 line-clamp-1">{t.desc}</span>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -2624,6 +2584,122 @@ export default function ShopifyPageBuilder({
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* ADD SECTION MODAL (FULL VIEWPORT, UNCLIPPED SECTION PICKER)               */}
+      {/* ========================================================================= */}
+      {isAddSectionOpen && (() => {
+        const filteredSections = AVAILABLE_SECTION_TEMPLATES.filter((item) => {
+          const q = addSectionQuery.trim().toLowerCase();
+          if (!q) return true;
+          return (
+            item.label.toLowerCase().includes(q) ||
+            item.desc.toLowerCase().includes(q) ||
+            item.type.toLowerCase().includes(q)
+          );
+        });
+
+        return (
+          <div
+            onClick={() => setIsAddSectionOpen(false)}
+            className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden"
+            >
+              {/* Modal Header */}
+              <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-4 shrink-0">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Add Section to Page</h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Select a section block to append to <span className="font-semibold text-slate-700">{page.title || 'this page'}</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAddSectionOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                  aria-label="Close section picker"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Search Input Bar */}
+              <div className="px-5 py-3 border-b border-slate-100 bg-white shrink-0">
+                <div className="relative flex items-center">
+                  <Search className="absolute left-3 h-4 w-4 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Search sections by name or description..."
+                    value={addSectionQuery}
+                    onChange={(e) => setAddSectionQuery(e.target.value)}
+                    className="w-full pl-9 pr-24 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#005bd3]/25 focus:border-[#005bd3] text-slate-800"
+                    autoFocus
+                  />
+                  <span className="absolute right-3 text-[10px] font-semibold text-slate-400 tabular-nums">
+                    {filteredSections.length} available
+                  </span>
+                </div>
+              </div>
+
+              {/* Scrollable Section Grid */}
+              <div className="flex-1 overflow-y-auto p-4 bg-[#f8f9fb]">
+                {filteredSections.length === 0 ? (
+                  <div className="py-12 text-center space-y-2">
+                    <p className="text-xs font-bold text-slate-700">No sections match "{addSectionQuery}"</p>
+                    <button
+                      type="button"
+                      onClick={() => setAddSectionQuery('')}
+                      className="text-[11px] font-semibold text-[#005bd3] hover:underline cursor-pointer"
+                    >
+                      Clear search
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {filteredSections.map((t) => (
+                      <button
+                        key={t.type}
+                        type="button"
+                        onClick={() => handleAddNewSection(t.type)}
+                        className="w-full text-left p-3.5 bg-white hover:bg-[#eef4ff] border border-slate-200/80 hover:border-[#005bd3]/40 rounded-xl transition-all flex items-start gap-3 cursor-pointer group shadow-2xs"
+                      >
+                        <div className="p-2 rounded-lg bg-slate-100 group-hover:bg-white text-slate-600 group-hover:text-[#005bd3] transition-colors shrink-0 mt-0.5">
+                          {getSectionIcon(t.type)}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <span className="block text-xs font-bold text-slate-900 group-hover:text-[#005bd3]">
+                            {t.label}
+                          </span>
+                          <span className="block text-[11px] text-slate-500 leading-relaxed">
+                            {t.desc}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-5 py-3 border-t border-slate-100 bg-white flex items-center justify-between shrink-0">
+                <span className="text-[11px] text-slate-400">
+                  Tip: Drag sections in the sidebar after adding to reorder them.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsAddSectionOpen(false)}
+                  className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );
