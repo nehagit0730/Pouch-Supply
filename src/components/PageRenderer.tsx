@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import PremiumSlideshow from './PremiumSlideshow';
 import PlansCanOverlay from './PlansCanOverlay';
+import { FaqAccordionSection, SectionCustomBlocks } from './SectionBlocksRenderer';
 
 interface BrandsWeOfferSectionProps {
   sec: PageSection;
@@ -2519,55 +2520,9 @@ export default function PageRenderer({
                   </div>
                 )}
 
-                {/* 12. FAQS (Interactive premium Toggles) */}
+                {/* 12. FAQS (Interactive editorial accordion) */}
                 {sec.type === 'FAQs' && (
-                  <div className="max-w-3xl mx-auto space-y-8 px-4 sm:px-6">
-                    <div className="text-center space-y-2">
-                      <span className="text-[10px] tracking-widest font-black uppercase text-slate-500 bg-slate-100 py-1 px-3.5 rounded-full inline-block">HELP & ASSISTANCE</span>
-                      <h2 
-                        className="text-3xl font-black uppercase tracking-tight text-[#0F172A]"
-                        style={{ color: sec.settings.headingColor || '#0F172A' }}
-                      >
-                        {sec.settings.title || 'Frequently Asked Questions'}
-                      </h2>
-                      <p className="text-xs text-slate-500">Everything you need to know about our sizing, ethical fabrics, and global express shipping.</p>
-                    </div>
-
-                    <div className="space-y-4">
-                      {(sec.settings.faqItems || [
-                        { q: 'What is your sizing and fit guarantee?', a: 'All our garments are tailored true to European standards with relaxed contemporary silhouettes. We offer 30-day complimentary exchanges on any unworn item with original tags attached.' },
-                        { q: 'Where are your fabrics sourced and manufactured?', a: 'We partner directly with family-owned heritage mills in Northern Portugal and Northern Italy, exclusively using 100% GOTS-certified organic cotton, virgin wool, and sustainable recycled fibers.' },
-                        { q: 'How fast is dispatch and express delivery?', a: 'Orders placed before 2 PM GMT ship same day via tracked courier. Domestic UK orders arrive within 1-2 business days, and international deliveries arrive in 3-5 business days.' },
-                        { q: 'How does the wardrobe capsule plan work?', a: 'Our seasonal capsule service delivers curated essential wardrobe pieces at your chosen schedule. You can preview, customize sizes, skip a drop, or cancel at any time with zero commitment.' }
-                      ]).map((faq: any, fIdx: number) => {
-                        const isChosen = openFaqIdx === `${sec.id}-${fIdx}`;
-                        return (
-                          <div 
-                            key={fIdx} 
-                            className="bg-white border border-slate-150 rounded-2xl p-4.5 sm:p-5 transition-all shadow-xs cursor-pointer hover:border-slate-300"
-                            onClick={() => toggleFaq(sec.id, fIdx)}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-extrabold text-xs sm:text-xs text-slate-800 flex items-center gap-2 pr-4 text-left">
-                                <span className={isChosen ? 'text-indigo-600 font-black' : 'text-slate-400 font-bold'}>Q:</span> 
-                                <span>{faq.q}</span>
-                              </span>
-                              <div className="shrink-0 flex items-center justify-center h-6 w-6 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 font-extrabold text-sm select-none transition-colors">
-                                {isChosen ? '-' : '+'}
-                              </div>
-                            </div>
-                            
-                            {/* Smooth accordion expanded logic */}
-                            <div className={`transition-all duration-300 overflow-hidden ${isChosen ? 'max-h-96 mt-3 opacity-100 border-t border-slate-50 pt-3' : 'max-h-0 opacity-0'}`}>
-                              <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed pl-2 text-left">
-                                {faq.a}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <FaqAccordionSection section={sec} />
                 )}
 
                 {/* 13. SLIDESHOW */}
@@ -2993,6 +2948,18 @@ export default function PageRenderer({
                         </button>
                       </div>
                     )}
+                  </div>
+                )}
+
+                {/* EXTRA CUSTOM BLOCKS ADDED VIA PAGE BUILDER */}
+                {sec.type !== 'FAQs' && Array.isArray(sec.settings.blocks) && sec.settings.blocks.length > 0 && (
+                  <div className="px-4 sm:px-6 pb-4">
+                    <SectionCustomBlocks
+                      blocks={sec.settings.blocks}
+                      alignment={sec.settings.alignment}
+                      onLinkClick={handleLinkClick}
+                      darkSurface={['Hero banner', 'Image banner', 'Video banner', 'Editorial Shop Banner', 'Shop Banner', 'News & Blog', 'Plans'].includes(sec.type) || sec.settings.backgroundColor === '#111827' || sec.settings.backgroundColor === '#05164E'}
+                    />
                   </div>
                 )}
 

@@ -5,6 +5,7 @@ import {
   ShoppingBag, CheckCircle2, MessageSquare, Mail
 } from 'lucide-react';
 import { Product, Collection, BlogPost, PageSection } from '../types';
+import { FaqAccordionSection, SectionCustomBlocks } from './SectionBlocksRenderer';
 
 interface StylistEditorialHomeProps {
   onNavigate?: (tab: string, arg?: string) => void;
@@ -1122,8 +1123,48 @@ export default function StylistEditorialHome({
       case 'Plans':
         return renderStylingPackages(sec);
       case 'Client Reviews':
-      case 'FAQs':
         return renderClientReviews(sec);
+      case 'FAQs':
+        return (
+          <React.Fragment key={sec.id}>
+            <FaqAccordionSection section={sec} />
+          </React.Fragment>
+        );
+      case 'Rich text':
+        return (
+          <section key={sec.id} className="py-16 px-6 max-w-4xl mx-auto text-center space-y-4">
+            {sec.settings.subtitle && (
+              <span className="text-[10px] tracking-[0.3em] uppercase font-sans font-bold text-[#b58d59] block">
+                {sec.settings.subtitle}
+              </span>
+            )}
+            <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#1a1a1a]">
+              {sec.settings.title || 'Atelier Story'}{' '}
+              {sec.settings.italicTitle && <span className="font-editorial-italic">{sec.settings.italicTitle}</span>}
+            </h2>
+            {sec.settings.description && (
+              <p className="text-xs sm:text-sm text-[#555555] font-sans leading-relaxed max-w-2xl mx-auto">
+                {sec.settings.description}
+              </p>
+            )}
+            {sec.settings.buttonText && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.(sec.settings.buttonLink || 'frontend-shop')}
+                  className="px-6 py-2.5 bg-[#1a1a1a] hover:bg-[#b58d59] text-white text-[10px] font-sans font-bold uppercase tracking-[0.2em] transition-colors cursor-pointer"
+                >
+                  {sec.settings.buttonText}
+                </button>
+              </div>
+            )}
+            <SectionCustomBlocks
+              blocks={sec.settings.blocks}
+              alignment={sec.settings.alignment}
+              onLinkClick={(link) => onNavigate?.(link || 'frontend-shop')}
+            />
+          </section>
+        );
       case 'My Portfolio':
       case 'Images gallery':
         return renderPortfolio(sec);
@@ -1145,7 +1186,23 @@ export default function StylistEditorialHome({
       case 'Collection list':
         return renderEditorialShopBanner(sec);
       default:
-        return null;
+        return (
+          <section key={sec.id} className="py-14 px-6 max-w-4xl mx-auto text-center space-y-4">
+            <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1a1a1a]">
+              {sec.settings.title || sec.type}
+            </h2>
+            {sec.settings.description && (
+              <p className="text-xs sm:text-sm text-[#555555] font-sans leading-relaxed max-w-2xl mx-auto">
+                {sec.settings.description}
+              </p>
+            )}
+            <SectionCustomBlocks
+              blocks={sec.settings.blocks}
+              alignment={sec.settings.alignment}
+              onLinkClick={(link) => onNavigate?.(link || 'frontend-shop')}
+            />
+          </section>
+        );
     }
   };
 
@@ -1220,7 +1277,38 @@ export default function StylistEditorialHome({
 
       {/* DYNAMIC SECTION RENDERING: RENDER CONFIGURED SECTIONS IN EXACT ORDER */}
       {sections && sections.length > 0 ? (
-        sections.map((sec) => renderSingleSection(sec))
+        sections.map((sec) => {
+          const rendered = renderSingleSection(sec);
+          if (!rendered) return null;
+          const handlesOwnBlocks =
+            sec.type === 'FAQs' ||
+            sec.type === 'Rich text' ||
+            ![
+              'Hero banner', 'Image banner', 'Slideshow', 'About Jade Tailor', 'My Services',
+              'Service Pillars', 'Text column with image', 'Video banner', 'Styling Packages',
+              'Plans', 'Client Reviews', 'My Portfolio', 'Images gallery', 'Editorial Shop Banner',
+              'Shop Banner', 'Clearance Sale', 'News & Blog', 'Blog post', 'Make An Appointment',
+              'Brand Logos', 'Logo list', 'Brand list', 'Brands we offer', 'Featured collection', 'Collection list',
+            ].includes(sec.type);
+
+          const hasBlocks = Array.isArray(sec.settings?.blocks) && sec.settings.blocks.length > 0;
+          if (handlesOwnBlocks || !hasBlocks) return rendered;
+
+          const isDark = ['Hero banner', 'Image banner', 'Slideshow', 'Video banner', 'Editorial Shop Banner', 'Shop Banner', 'Clearance Sale', 'News & Blog', 'Blog post'].includes(sec.type);
+          return (
+            <React.Fragment key={sec.id}>
+              {rendered}
+              <div className={isDark ? 'bg-[#0f0f10] px-6 pb-10' : 'px-6 pb-10'}>
+                <SectionCustomBlocks
+                  blocks={sec.settings.blocks}
+                  alignment={sec.settings.alignment}
+                  onLinkClick={(link) => onNavigate?.(link || 'frontend-shop')}
+                  darkSurface={isDark}
+                />
+              </div>
+            </React.Fragment>
+          );
+        })
       ) : (
         <>
           {renderHeroBanner(heroSec)}

@@ -16,6 +16,87 @@ import {
 import ImageUploadInput from './ImageUploadInput';
 import { AVAILABLE_SECTION_TEMPLATES, getSectionIcon, getSectionLabel } from './AdminDashboard';
 import { DEFAULT_PAGES } from '../initialData';
+import { FaqAccordionSection, SectionCustomBlocks, DEFAULT_FAQ_ITEMS } from './SectionBlocksRenderer';
+
+const DEFAULT_PILLARS_SEED = [
+  { num: '01', title: 'Wardrobe Styling', desc: 'Tailored outfits built around your proportions, schedule, and daily effortless ease.' },
+  { num: '02', title: 'Closet Cleanse', desc: 'Thoughtful editing and organization to reveal versatile combinations already in your wardrobe.' },
+  { num: '03', title: 'Shopping Tour', desc: 'VIP private boutique sourcing with pre-pulled silhouettes and bespoke alterations.' },
+];
+
+const DEFAULT_PACKAGES_SEED = [
+  {
+    title: 'In-Home Styling',
+    price: '$300',
+    imageUrl: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=600&q=80',
+    features: [
+      { text: 'Complete closet audit & organization', included: true },
+      { text: 'Color analysis & silhouette mapping', included: true },
+      { text: 'Personalized digital lookbook', included: false },
+    ],
+    isFeatured: false,
+    btnText: 'WORK WITH ME',
+  },
+  {
+    title: 'Half Day Shopping',
+    price: '$450',
+    imageUrl: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80',
+    features: [
+      { text: '4 hours private curated shopping tour', included: true },
+      { text: 'Pre-selected garments ready in VIP suites', included: true },
+      { text: 'Seasonal capsule wardrobe integration', included: false },
+    ],
+    isFeatured: true,
+    btnText: 'WORK WITH ME',
+  },
+  {
+    title: 'Full Day Shopping',
+    price: '$600',
+    imageUrl: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=80',
+    features: [
+      { text: 'Full 8 hours complete wardrobe overhaul', included: true },
+      { text: 'Luxury boutique access & stylist discounts', included: true },
+      { text: 'Comprehensive seasonal digital lookbook', included: true },
+    ],
+    isFeatured: false,
+    btnText: 'WORK WITH ME',
+  },
+];
+
+const DEFAULT_GALLERY_SEED = [
+  { image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=800&q=80', title: 'Architectural Tailoring & Cream Trench', category: 'Editorial Streetwear' },
+  { image: 'https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&fit=crop&w=800&q=80', title: 'Effortless Summer Linen Ensemble', category: 'Casual Resort' },
+  { image: 'https://images.unsplash.com/photo-1516762689617-e1cffcef479d?auto=format&fit=crop&w=800&q=80', title: 'Bohemian Sunhat & Warm Earth Tones', category: 'Seasonal Lookbook' },
+];
+
+const DEFAULT_TRUST_BADGES_SEED = [
+  { title: 'Bespoke Tailoring', description: 'Precision fit adjustments included on every atelier order.', icon: 'Award' },
+  { title: 'Express Courier', description: 'Same-day dispatch on orders placed before 2:00 PM.', icon: 'Truck' },
+  { title: 'Certified Textiles', description: 'Traceable European wool, silk, and organic cotton.', icon: 'ShieldCheck' },
+  { title: '30-Day Exchanges', description: 'Complimentary courier collection for unworn pieces.', icon: 'RefreshCw' },
+];
+
+const DEFAULT_ICON_ITEMS_SEED = [
+  { title: 'Private Styling', description: 'One-on-one consultations tailored to your silhouette.', icon: 'Sparkles' },
+  { title: 'Traceable Fabrics', description: 'Finest Italian and Portuguese mills.', icon: 'Award' },
+  { title: 'Worldwide Delivery', description: 'Tracked express shipping to your door.', icon: 'Globe' },
+];
+
+const DEFAULT_STEPS_SEED = [
+  { stepNumber: '01', title: 'Book Consultation', description: 'Select in-person or virtual styling at your convenience.' },
+  { stepNumber: '02', title: 'Curated Selection', description: 'Receive hand-picked pieces aligned with your palette.' },
+  { stepNumber: '03', title: 'Final Tailoring', description: 'Perfect every hem and shoulder line with our atelier.' },
+];
+
+const CUSTOM_BLOCK_TYPES = [
+  { type: 'text', label: 'Text Block', desc: 'Paragraph or editorial note' },
+  { type: 'heading', label: 'Heading', desc: 'Subheading with eyebrow tag' },
+  { type: 'button', label: 'Button CTA', desc: 'Action button with destination link' },
+  { type: 'image', label: 'Image', desc: 'Framed photo with caption' },
+  { type: 'faq', label: 'FAQ Item', desc: 'Collapsible question & answer' },
+  { type: 'feature', label: 'Highlight Card', desc: 'Numbered editorial callout' },
+  { type: 'divider', label: 'Divider', desc: 'Subtle hairline separator' },
+] as const;
 
 export interface ShopifyPageBuilderProps {
   page: CustomPage;
@@ -119,6 +200,9 @@ export default function ShopifyPageBuilder({
   const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
   const [addSectionQuery, setAddSectionQuery] = useState('');
   const addSectionDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Add Block inline popover state per sectionId
+  const [openAddBlockForSectionId, setOpenAddBlockForSectionId] = useState<string | null>(null);
 
   // Free image stock modal
   const [showStockImageModal, setShowStockImageModal] = useState<string | null>(null);
@@ -254,33 +338,419 @@ export default function ShopifyPageBuilder({
     updateSectionSettings(sectionId, { hidden: !isHidden });
   };
 
+  // Structured & Custom Blocks helpers so "+ Add block" works genuinely across all sections
+  type TreeBlockDescriptor = {
+    id: string;
+    label: string;
+    badge: string;
+    source: 'array' | 'blocks';
+    arrayKey?: string;
+    index: number;
+    data: any;
+  };
+
+  const getSectionNativeArraySpec = (type: string): {
+    arrayKey: string;
+    prefix: string;
+    nativeLabel: string;
+    badge: string;
+    fallback: any[];
+    createNew: (count: number) => any;
+    getLabel: (item: any, idx: number) => string;
+  } | null => {
+    switch (type) {
+      case 'FAQs':
+        return {
+          arrayKey: 'faqItems',
+          prefix: 'faq-',
+          nativeLabel: 'FAQ Question & Answer',
+          badge: 'Q',
+          fallback: DEFAULT_FAQ_ITEMS,
+          createNew: (count) => ({
+            q: `New Question ${count + 1}`,
+            a: 'Provide a clear, detailed answer for your clients here.',
+          }),
+          getLabel: (item, idx) => item?.q || item?.question || `Question ${idx + 1}`,
+        };
+      case 'Service Pillars':
+      case 'Text column with image':
+        return {
+          arrayKey: 'pillars',
+          prefix: 'pillar-',
+          nativeLabel: 'Service Pillar',
+          badge: 'P',
+          fallback: DEFAULT_PILLARS_SEED,
+          createNew: (count) => ({
+            num: String(count + 1).padStart(2, '0'),
+            title: `Service Pillar ${count + 1}`,
+            desc: 'Describe the tailoring craft or styling service offered in this pillar.',
+          }),
+          getLabel: (item, idx) => item?.title || `Pillar ${idx + 1}`,
+        };
+      case 'Styling Packages':
+        return {
+          arrayKey: 'packages',
+          prefix: 'pkg-',
+          nativeLabel: 'Styling Package',
+          badge: 'PK',
+          fallback: DEFAULT_PACKAGES_SEED,
+          createNew: (count) => ({
+            title: `Custom Package ${count + 1}`,
+            price: '$350',
+            imageUrl: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=600&q=80',
+            features: [
+              { text: 'Personalized wardrobe consultation', included: true },
+              { text: 'Curated lookbook & fittings', included: true },
+            ],
+            isFeatured: false,
+            btnText: 'WORK WITH ME',
+          }),
+          getLabel: (item, idx) => item?.title || `Package ${idx + 1}`,
+        };
+      case 'My Portfolio':
+      case 'Images gallery':
+      case 'Marquee images':
+        return {
+          arrayKey: 'items',
+          prefix: 'item-',
+          nativeLabel: 'Gallery / Lookbook Item',
+          badge: 'IMG',
+          fallback: DEFAULT_GALLERY_SEED,
+          createNew: (count) => ({
+            image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
+            title: `Editorial Look ${count + 1}`,
+            category: 'Curated Lookbook',
+          }),
+          getLabel: (item, idx) => item?.title || `Look ${idx + 1}`,
+        };
+      case 'Trust badges':
+        return {
+          arrayKey: 'trustBadges',
+          prefix: 'badge-',
+          nativeLabel: 'Trust Badge',
+          badge: 'TB',
+          fallback: DEFAULT_TRUST_BADGES_SEED,
+          createNew: (count) => ({
+            title: `Store Guarantee ${count + 1}`,
+            description: 'Highlighted atelier guarantee for your shoppers.',
+            icon: 'Award',
+          }),
+          getLabel: (item, idx) => item?.title || `Badge ${idx + 1}`,
+        };
+      case 'Icon with text':
+        return {
+          arrayKey: 'iconItems',
+          prefix: 'icon-',
+          nativeLabel: 'Icon Feature Item',
+          badge: 'IC',
+          fallback: DEFAULT_ICON_ITEMS_SEED,
+          createNew: (count) => ({
+            title: `Feature Highlight ${count + 1}`,
+            description: 'Concise supporting detail with visual icon.',
+            icon: 'Sparkles',
+          }),
+          getLabel: (item, idx) => item?.title || `Feature ${idx + 1}`,
+        };
+      case 'How it works':
+        return {
+          arrayKey: 'howItWorksSteps',
+          prefix: 'step-',
+          nativeLabel: 'Workflow Step',
+          badge: 'ST',
+          fallback: DEFAULT_STEPS_SEED,
+          createNew: (count) => ({
+            stepNumber: String(count + 1).padStart(2, '0'),
+            title: `Step ${count + 1}`,
+            description: 'Describe this step in your styling or tailoring process.',
+          }),
+          getLabel: (item, idx) => item?.title || `Step ${idx + 1}`,
+        };
+      case 'Slideshow':
+        return {
+          arrayKey: 'slides',
+          prefix: 'slide-',
+          nativeLabel: 'Banner Slide',
+          badge: 'SL',
+          fallback: [],
+          createNew: (count) => ({
+            title: `Slide ${count + 1}`,
+            subtitle: 'SEASONAL CAPSULE',
+            description: 'Tailored silhouettes crafted for effortless elegance.',
+            imageUrl: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=80',
+            buttonText: 'EXPLORE',
+            buttonLink: '/collections/all',
+          }),
+          getLabel: (item, idx) => item?.title || `Slide ${idx + 1}`,
+        };
+      default:
+        return null;
+    }
+  };
+
+  const getSectionTreeBlocks = (sec: PageSection): TreeBlockDescriptor[] => {
+    const spec = getSectionNativeArraySpec(sec.type);
+    const results: TreeBlockDescriptor[] = [];
+
+    if (spec) {
+      const existing = sec.settings?.[spec.arrayKey];
+      const arr = Array.isArray(existing) && existing.length > 0 ? existing : spec.fallback;
+      arr.forEach((item: any, idx: number) => {
+        results.push({
+          id: `${spec.prefix}${idx}`,
+          label: spec.getLabel(item, idx),
+          badge: spec.badge,
+          source: 'array',
+          arrayKey: spec.arrayKey,
+          index: idx,
+          data: item,
+        });
+      });
+    }
+
+    const customBlocks = Array.isArray(sec.settings?.blocks) ? sec.settings.blocks : [];
+    customBlocks.forEach((blk: any, idx: number) => {
+      if (!blk) return;
+      const badgeMap: Record<string, string> = {
+        heading: 'H',
+        text: 'T',
+        button: 'CTA',
+        buttons: 'CTA',
+        image: 'IMG',
+        faq: 'Q',
+        feature: '★',
+        divider: '—',
+      };
+      results.push({
+        id: blk.id || `blk-${sec.id}-${idx}`,
+        label: blk.question || blk.buttonText || blk.title || blk.text || blk.type || 'Block',
+        badge: badgeMap[blk.type] || 'B',
+        source: 'blocks',
+        index: idx,
+        data: blk,
+      });
+    });
+
+    return results;
+  };
+
+  const createCustomBlockObject = (blockType: string) => {
+    const id = `blk-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    switch (blockType) {
+      case 'heading':
+        return { id, type: 'heading', subtitle: 'ATELIER NOTE', title: 'New Section Heading' };
+      case 'button':
+        return { id, type: 'button', buttonText: 'EXPLORE COLLECTION', buttonLink: '/collections/all' };
+      case 'image':
+        return {
+          id,
+          type: 'image',
+          title: 'Editorial Atelier Visual',
+          imageUrl: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1000&q=80',
+        };
+      case 'faq':
+        return {
+          id,
+          type: 'faq',
+          question: 'New Frequently Asked Question?',
+          answer: 'Provide a clear, detailed answer for your clients here.',
+        };
+      case 'feature':
+        return {
+          id,
+          type: 'feature',
+          badge: '01',
+          title: 'Signature Craftsmanship',
+          text: 'Every garment undergoes multi-point atelier inspection and tailored finishing.',
+        };
+      case 'divider':
+        return { id, type: 'divider', title: 'Hairline Divider' };
+      default:
+        return {
+          id,
+          type: 'text',
+          title: 'Editorial Paragraph',
+          text: 'Share refined context, styling notes, or client care details in this block.',
+        };
+    }
+  };
+
+  const handleAddNativeOrCustomBlock = (sec: PageSection, choice: string) => {
+    const spec = getSectionNativeArraySpec(sec.type);
+    setSelectedSectionId(sec.id);
+    setExpandedSections((prev) => ({ ...prev, [sec.id]: true }));
+    setOpenAddBlockForSectionId(null);
+
+    if (choice === '__native__' && spec) {
+      const existing = sec.settings?.[spec.arrayKey];
+      const baseArr = Array.isArray(existing) && existing.length > 0
+        ? [...existing]
+        : JSON.parse(JSON.stringify(spec.fallback));
+      const nextItem = spec.createNew(baseArr.length);
+      const nextArr = [...baseArr, nextItem];
+      updateSectionSettings(sec.id, { [spec.arrayKey]: nextArr });
+      setSelectedBlockId(`${spec.prefix}${nextArr.length - 1}`);
+      return;
+    }
+
+    const newBlock = createCustomBlockObject(choice);
+    const currentBlocks = Array.isArray(sec.settings?.blocks) ? sec.settings.blocks : [];
+    updateSectionSettings(sec.id, { blocks: [...currentBlocks, newBlock] });
+    setSelectedBlockId(newBlock.id);
+  };
+
+  const updateSelectedBlock = (sec: PageSection, blockDesc: TreeBlockDescriptor, patch: Record<string, any>) => {
+    if (blockDesc.source === 'array' && blockDesc.arrayKey) {
+      const spec = getSectionNativeArraySpec(sec.type);
+      const existing = sec.settings?.[blockDesc.arrayKey];
+      const arr = Array.isArray(existing) && existing.length > 0
+        ? [...existing]
+        : JSON.parse(JSON.stringify(spec?.fallback || []));
+      if (blockDesc.index >= 0 && blockDesc.index < arr.length) {
+        arr[blockDesc.index] = { ...arr[blockDesc.index], ...patch };
+        updateSectionSettings(sec.id, { [blockDesc.arrayKey]: arr });
+      }
+      return;
+    }
+
+    const currentBlocks = Array.isArray(sec.settings?.blocks) ? [...sec.settings.blocks] : [];
+    if (blockDesc.index >= 0 && blockDesc.index < currentBlocks.length) {
+      currentBlocks[blockDesc.index] = { ...currentBlocks[blockDesc.index], ...patch };
+      updateSectionSettings(sec.id, { blocks: currentBlocks });
+    }
+  };
+
+  const moveSelectedBlock = (sec: PageSection, blockDesc: TreeBlockDescriptor, direction: -1 | 1) => {
+    if (blockDesc.source === 'array' && blockDesc.arrayKey) {
+      const spec = getSectionNativeArraySpec(sec.type);
+      const existing = sec.settings?.[blockDesc.arrayKey];
+      const arr = Array.isArray(existing) && existing.length > 0
+        ? [...existing]
+        : JSON.parse(JSON.stringify(spec?.fallback || []));
+      const targetIdx = blockDesc.index + direction;
+      if (targetIdx < 0 || targetIdx >= arr.length) return;
+      const [moved] = arr.splice(blockDesc.index, 1);
+      arr.splice(targetIdx, 0, moved);
+      updateSectionSettings(sec.id, { [blockDesc.arrayKey]: arr });
+      if (spec) setSelectedBlockId(`${spec.prefix}${targetIdx}`);
+      return;
+    }
+
+    const currentBlocks = Array.isArray(sec.settings?.blocks) ? [...sec.settings.blocks] : [];
+    const targetIdx = blockDesc.index + direction;
+    if (targetIdx < 0 || targetIdx >= currentBlocks.length) return;
+    const [moved] = currentBlocks.splice(blockDesc.index, 1);
+    currentBlocks.splice(targetIdx, 0, moved);
+    updateSectionSettings(sec.id, { blocks: currentBlocks });
+  };
+
+  const deleteSelectedBlock = (sec: PageSection, blockDesc: TreeBlockDescriptor) => {
+    if (blockDesc.source === 'array' && blockDesc.arrayKey) {
+      const spec = getSectionNativeArraySpec(sec.type);
+      const existing = sec.settings?.[blockDesc.arrayKey];
+      const arr = Array.isArray(existing) && existing.length > 0
+        ? [...existing]
+        : JSON.parse(JSON.stringify(spec?.fallback || []));
+      arr.splice(blockDesc.index, 1);
+      updateSectionSettings(sec.id, { [blockDesc.arrayKey]: arr });
+      setSelectedBlockId(null);
+      return;
+    }
+
+    const currentBlocks = Array.isArray(sec.settings?.blocks) ? [...sec.settings.blocks] : [];
+    currentBlocks.splice(blockDesc.index, 1);
+    updateSectionSettings(sec.id, { blocks: currentBlocks });
+    setSelectedBlockId(null);
+  };
+
   // Add new section from available templates
   const handleAddNewSection = (type: any) => {
     const liveTemplateSec = DEFAULT_PAGES[0]?.sections.find(s => s.type === type);
     const template = AVAILABLE_SECTION_TEMPLATES.find(t => t.type === type);
-    const baseSettings: PageSection['settings'] = liveTemplateSec ? JSON.parse(JSON.stringify(liveTemplateSec.settings)) : {
-      title: template ? template.label : 'New Section',
-      subtitle: 'PREMIUM STORE CURATION',
-      description: 'Refined modern silhouettes tailored with virgin wool and organic cotton.',
-      buttonText: 'SHOP COLLECTION',
-      buttonLink: '/collections/all',
-      imageUrl: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=80',
-      backgroundColor: '#FFFFFF',
-      headingColor: '#111827',
-      textColor: '#4B5563',
-      height: 'Large',
-      overlayOpacity: 30,
-      alignment: 'Center',
-      fullWidth: true,
-      itemsCount: 4,
-      columnsDesktop: 4,
-      selectedCollectionId: 'all',
-      blocks: [
-        { id: `blk-1-${Date.now()}`, type: 'heading', title: template?.label || 'Heading' },
-        { id: `blk-2-${Date.now()}`, type: 'text', text: 'Pair text with an image to focus on your chosen product, collection, or blog post.' },
-        { id: `blk-3-${Date.now()}`, type: 'buttons', buttonText: 'Explore More', buttonLink: '/collections/all' }
-      ]
-    };
+
+    let presetSettings: PageSection['settings'] | null = null;
+    if (type === 'FAQs') {
+      presetSettings = {
+        badge: 'HELP & ASSISTANCE',
+        title: 'Frequently Asked',
+        italicTitle: 'Questions',
+        description: 'Answers regarding private styling consultations, atelier tailoring, shipping, and exchanges.',
+        backgroundColor: '#fdfcfb',
+        headingColor: '#1a1a1a',
+        textColor: '#6b655e',
+        alignment: 'Center',
+        faqItems: JSON.parse(JSON.stringify(DEFAULT_FAQ_ITEMS)),
+        blocks: [],
+      };
+    } else if (type === 'Rich text') {
+      presetSettings = {
+        badge: 'ATELIER NOTES',
+        subtitle: 'JADE TAILOR • STUDIO',
+        title: 'Curated Style Philosophy',
+        description: 'Share editorial announcements, brand philosophy, or bespoke styling guidance with clean typography.',
+        buttonText: 'EXPLORE COLLECTIONS',
+        buttonLink: '/collections/all',
+        backgroundColor: '#FFFFFF',
+        headingColor: '#1a1a1a',
+        textColor: '#555555',
+        alignment: 'Center',
+        blocks: [],
+      };
+    } else if (type === 'Trust badges') {
+      presetSettings = {
+        badge: 'ATELIER PROMISE',
+        title: 'Craftsmanship & Service Guarantees',
+        backgroundColor: '#fbf9f6',
+        headingColor: '#1a1a1a',
+        textColor: '#555555',
+        alignment: 'Center',
+        trustBadges: JSON.parse(JSON.stringify(DEFAULT_TRUST_BADGES_SEED)),
+        blocks: [],
+      };
+    } else if (type === 'Icon with text') {
+      presetSettings = {
+        badge: 'ATELIER STANDARDS',
+        title: 'Why Choose Jade Tailor',
+        backgroundColor: '#FFFFFF',
+        headingColor: '#1a1a1a',
+        textColor: '#555555',
+        alignment: 'Center',
+        iconItems: JSON.parse(JSON.stringify(DEFAULT_ICON_ITEMS_SEED)),
+        blocks: [],
+      };
+    } else if (type === 'How it works') {
+      presetSettings = {
+        badge: 'THE PROCESS',
+        title: 'How It Works',
+        backgroundColor: '#fbf9f6',
+        headingColor: '#1a1a1a',
+        textColor: '#555555',
+        alignment: 'Center',
+        howItWorksSteps: JSON.parse(JSON.stringify(DEFAULT_STEPS_SEED)),
+        blocks: [],
+      };
+    }
+
+    const baseSettings: PageSection['settings'] = liveTemplateSec
+      ? { blocks: [], ...JSON.parse(JSON.stringify(liveTemplateSec.settings)) }
+      : presetSettings || {
+          title: template ? template.label : 'New Section',
+          subtitle: 'JADE TAILOR • ATELIER',
+          description: 'Refined modern silhouettes tailored with virgin wool and organic cotton.',
+          buttonText: 'SHOP COLLECTION',
+          buttonLink: '/collections/all',
+          imageUrl: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=80',
+          backgroundColor: '#FFFFFF',
+          headingColor: '#111827',
+          textColor: '#4B5563',
+          height: 'Large',
+          overlayOpacity: 30,
+          alignment: 'Center',
+          fullWidth: true,
+          itemsCount: 4,
+          columnsDesktop: 4,
+          selectedCollectionId: 'all',
+          blocks: [],
+        };
 
     const newSection: PageSection = {
       id: `sec-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -295,6 +765,8 @@ export default function ShopifyPageBuilder({
       updatedAt: 'Just now'
     });
     setSelectedSectionId(newSection.id);
+    setSelectedBlockId(null);
+    setExpandedSections((prev) => ({ ...prev, [newSection.id]: true }));
     setIsAddSectionOpen(false);
     setAddSectionQuery('');
     if (onDirtyChange) onDirtyChange(true);
@@ -630,14 +1102,9 @@ export default function ShopifyPageBuilder({
                   const isExpanded = !!expandedSections[sec.id];
                   const isHidden = sec.settings.hidden === true;
                   const isDragOver = dragOverSectionIndex === idx;
-
-                  // Inner blocks from section settings or synthesize reasonable default blocks
-                  const blocks = Array.isArray(sec.settings.blocks) && sec.settings.blocks.length > 0 
-                    ? sec.settings.blocks 
-                    : [
-                        { id: `blk-head-${sec.id}`, type: 'heading', title: sec.settings.title || 'Heading' },
-                        ...(sec.settings.buttonText ? [{ id: `blk-btn-${sec.id}`, type: 'buttons', title: sec.settings.buttonText }] : [])
-                      ];
+                  const nativeSpec = getSectionNativeArraySpec(sec.type);
+                  const treeBlocks = getSectionTreeBlocks(sec);
+                  const isAddBlockPickerOpen = openAddBlockForSectionId === sec.id;
 
                   return (
                     <div 
@@ -727,52 +1194,99 @@ export default function ShopifyPageBuilder({
 
                       {/* Nested Blocks Sub-items (Shopify Subtree) */}
                       {isExpanded && (
-                        <div className="pl-6 pr-1 pt-1 pb-1 space-y-0.5 border-l-2 border-slate-200 ml-3.5 mt-0.5">
-                          {/* Add block button */}
+                        <div className="pl-5 pr-1 pt-1 pb-1.5 space-y-0.5 border-l-2 border-slate-200 ml-3.5 mt-0.5">
+                          {/* Add block trigger */}
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setSelectedSectionId(sec.id);
-                              const newBlock = {
-                                id: `blk-${Date.now()}`,
-                                type: 'text',
-                                title: 'New Text Block'
-                              };
-                              const currentBlocks = sec.settings.blocks || [];
-                              updateSectionSettings(sec.id, {
-                                blocks: [...currentBlocks, newBlock]
-                              });
+                              if (sec.type === 'FAQs' && !isAddBlockPickerOpen) {
+                                // Open picker so user can add FAQ Item or other custom block
+                                setOpenAddBlockForSectionId(sec.id);
+                              } else {
+                                setOpenAddBlockForSectionId(isAddBlockPickerOpen ? null : sec.id);
+                              }
                             }}
-                            className="w-full flex items-center gap-1.5 p-1 px-2 text-[11px] font-semibold text-[#005bd3] hover:bg-[#eef4ff] rounded transition-colors"
+                            className="w-full flex items-center justify-between gap-1.5 p-1.5 px-2 text-[11px] font-semibold text-[#005bd3] hover:bg-[#eef4ff] rounded transition-colors cursor-pointer"
                           >
-                            <Plus className="h-3 w-3" />
-                            <span>Add block</span>
+                            <span className="flex items-center gap-1.5">
+                              <Plus className="h-3 w-3" />
+                              <span>Add block</span>
+                            </span>
+                            <ChevronDown className={`h-3 w-3 transition-transform ${isAddBlockPickerOpen ? 'rotate-180' : ''}`} />
                           </button>
 
-                          {/* Render child blocks */}
-                          {blocks.map((blk: any, bIdx: number) => {
-                            const isBlockSelected = selectedSectionId === sec.id && selectedBlockId === blk.id;
-                            return (
-                              <div
-                                key={blk.id || bIdx}
-                                onClick={() => {
-                                  setSelectedSectionId(sec.id);
-                                  setSelectedBlockId(blk.id);
-                                }}
-                                className={`flex items-center justify-between p-1.5 px-2 rounded text-[11px] font-medium transition-colors cursor-pointer group/block ${
-                                  isBlockSelected
-                                    ? 'bg-[#eef4ff] text-[#005bd3] font-bold'
-                                    : 'hover:bg-slate-100 text-slate-600'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 truncate">
-                                  <span className="font-serif font-black text-slate-400 text-xs">T</span>
-                                  <span className="truncate">{blk.title || blk.type || 'Block item'}</span>
+                          {/* Inline Block Type Picker */}
+                          {isAddBlockPickerOpen && (
+                            <div className="my-1 p-1.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1 shadow-xs">
+                              {nativeSpec && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAddNativeOrCustomBlock(sec, '__native__');
+                                  }}
+                                  className="w-full text-left px-2 py-1.5 rounded bg-[#eef4ff] hover:bg-[#dce9ff] text-[#005bd3] transition-colors flex items-center gap-2 cursor-pointer"
+                                >
+                                  <Plus className="h-3 w-3 shrink-0" />
+                                  <div className="min-w-0">
+                                    <span className="block text-[10px] font-bold leading-tight truncate">
+                                      Add {nativeSpec.nativeLabel}
+                                    </span>
+                                  </div>
+                                </button>
+                              )}
+                              {CUSTOM_BLOCK_TYPES.map((bt) => (
+                                <button
+                                  key={bt.type}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAddNativeOrCustomBlock(sec, bt.type);
+                                  }}
+                                  className="w-full text-left px-2 py-1 rounded hover:bg-white text-slate-700 hover:text-[#005bd3] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                                >
+                                  <span className="text-[10px] font-semibold truncate">{bt.label}</span>
+                                  <span className="text-[9px] text-slate-400 shrink-0">{bt.desc.split(' ')[0]}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Render real child blocks */}
+                          {treeBlocks.length === 0 ? (
+                            <p className="px-2 py-1 text-[10px] text-slate-400 italic">
+                              No blocks yet. Click + Add block above.
+                            </p>
+                          ) : (
+                            treeBlocks.map((blk) => {
+                              const isBlockSelected = selectedSectionId === sec.id && selectedBlockId === blk.id;
+                              return (
+                                <div
+                                  key={blk.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedSectionId(sec.id);
+                                    setSelectedBlockId(blk.id);
+                                  }}
+                                  className={`flex items-center justify-between p-1.5 px-2 rounded text-[11px] font-medium transition-colors cursor-pointer group/block ${
+                                    isBlockSelected
+                                      ? 'bg-[#eef4ff] text-[#005bd3] font-bold'
+                                      : 'hover:bg-slate-100 text-slate-600'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 truncate">
+                                    <span className="min-w-[18px] text-center font-mono text-[9px] font-bold text-slate-400 bg-slate-100 px-1 py-0.5 rounded">
+                                      {blk.badge}
+                                    </span>
+                                    <span className="truncate">{blk.label}</span>
+                                  </div>
+                                  <ChevronRight className={`h-3 w-3 shrink-0 ${isBlockSelected ? 'text-[#005bd3]' : 'text-slate-300 opacity-0 group-hover/block:opacity-100'}`} />
                                 </div>
-                                <GripVertical className="h-3 w-3 text-slate-300 opacity-0 group-hover/block:opacity-100" />
-                              </div>
-                            );
-                          })}
+                              );
+                            })
+                          )}
                         </div>
                       )}
                     </div>
@@ -1403,8 +1917,8 @@ export default function ShopifyPageBuilder({
                           </div>
                         )}
 
-                        {/* 7. CLIENT REVIEWS / FAQS */}
-                        {(sec.type === 'Client Reviews' || sec.type === 'FAQs') && (
+                        {/* 7. CLIENT REVIEWS */}
+                        {sec.type === 'Client Reviews' && (
                           <div className="py-16 md:py-24 bg-[#fbf9f6] border-y border-[#ece7de] px-6">
                             <div className="max-w-[1240px] mx-auto">
                               <div className="text-center mb-12 space-y-2">
@@ -1453,6 +1967,19 @@ export default function ShopifyPageBuilder({
                               </div>
                             </div>
                           </div>
+                        )}
+
+                        {/* 7B. FAQS ACCORDION */}
+                        {sec.type === 'FAQs' && (
+                          <FaqAccordionSection
+                            section={sec}
+                            selectedBlockId={selectedSectionId === sec.id ? selectedBlockId : null}
+                            onSelectBlock={(blkId) => {
+                              setSelectedSectionId(sec.id);
+                              setSelectedBlockId(blkId);
+                              setExpandedSections((prev) => ({ ...prev, [sec.id]: true }));
+                            }}
+                          />
                         )}
 
                         {/* 8. MY PORTFOLIO / IMAGES GALLERY */}
@@ -1785,23 +2312,75 @@ export default function ShopifyPageBuilder({
                           </div>
                         )}
 
-                        {/* 16. DEFAULT FALLBACK FOR ANY OTHER CUSTOM SECTION TYPES */}
-                        {!['Image banner', 'Hero banner', 'Slideshow', 'About Jade Tailor', 'My Services', 'Service Pillars', 'Text column with image', 'Video banner', 'Styling Packages', 'Plans', 'Client Reviews', 'FAQs', 'My Portfolio', 'Images gallery', 'News & Blog', 'Blog post', 'Make An Appointment', 'Brand Logos', 'Logo list', 'Brand list', 'Brands we offer', 'Editorial Shop Banner', 'Shop Banner', 'Clearance Sale', 'Featured collection', 'Collection list', 'Image with text'].includes(sec.type) && (
+                        {/* 16. RICH TEXT */}
+                        {sec.type === 'Rich text' && (
+                          <div className={`py-14 px-6 max-w-3xl mx-auto space-y-4 ${alignClass}`}>
+                            {(settings.badge || settings.subtitle) && (
+                              <span className="text-[10px] tracking-[0.3em] uppercase font-sans font-bold text-[#b58d59] block">
+                                {settings.badge || settings.subtitle}
+                              </span>
+                            )}
+                            <h2 className="font-serif text-3xl sm:text-4xl font-normal" style={{ color: titleColor }}>
+                              {settings.title || 'Atelier Story'}{' '}
+                              {settings.italicTitle && <span className="font-editorial-italic text-[#b58d59]">{settings.italicTitle}</span>}
+                            </h2>
+                            {settings.description && (
+                              <p className="text-xs sm:text-sm leading-relaxed font-sans max-w-2xl mx-auto" style={{ color: textColor }}>
+                                {settings.description}
+                              </p>
+                            )}
+                            {settings.buttonText && (
+                              <div className="pt-2">
+                                <span className="inline-block px-6 py-2.5 bg-[#1a1a1a] text-white text-[10px] font-sans font-bold uppercase tracking-[0.2em]">
+                                  {settings.buttonText}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 17. DEFAULT FALLBACK FOR ANY OTHER CUSTOM SECTION TYPES */}
+                        {!['Image banner', 'Hero banner', 'Slideshow', 'About Jade Tailor', 'My Services', 'Service Pillars', 'Text column with image', 'Video banner', 'Styling Packages', 'Plans', 'Client Reviews', 'FAQs', 'Rich text', 'My Portfolio', 'Images gallery', 'News & Blog', 'Blog post', 'Make An Appointment', 'Brand Logos', 'Logo list', 'Brand list', 'Brands we offer', 'Editorial Shop Banner', 'Shop Banner', 'Clearance Sale', 'Featured collection', 'Collection list', 'Image with text'].includes(sec.type) && (
                           <div className={`py-12 px-6 space-y-3 ${alignClass}`}>
-                            <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#d4af37] block">
-                              {settings.subtitle || sec.type}
+                            <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#b58d59] block">
+                              {settings.badge || settings.subtitle || getSectionLabel(sec.type)}
                             </span>
-                            <h2 className="text-2xl font-serif font-bold" style={{ color: titleColor }}>
+                            <h2 className="text-2xl font-serif font-normal" style={{ color: titleColor }}>
                               {settings.title || getSectionLabel(sec.type)}
                             </h2>
                             <p className="text-xs max-w-lg mx-auto leading-relaxed" style={{ color: textColor }}>
-                              {settings.description || 'Live interactive storefront module. Customize all parameters in the settings panel.'}
+                              {settings.description || 'Customize this section and add extra content blocks in the settings panel.'}
                             </p>
                             {settings.buttonText && (
-                              <button className="px-5 py-2 bg-[#111] text-white text-xs font-bold uppercase rounded">
-                                {settings.buttonText}
-                              </button>
+                              <div className="pt-1">
+                                <span className="inline-block px-5 py-2 bg-[#111] text-white text-[10px] font-bold uppercase tracking-widest">
+                                  {settings.buttonText}
+                                </span>
+                              </div>
                             )}
+                          </div>
+                        )}
+
+                        {/* CUSTOM BLOCKS APPENDED TO THIS SECTION */}
+                        {sec.type !== 'FAQs' && Array.isArray(settings.blocks) && settings.blocks.length > 0 && (
+                          <div
+                            className={`px-6 pb-8 ${
+                              ['Hero banner', 'Image banner', 'Slideshow', 'Video banner', 'News & Blog', 'Blog post', 'Editorial Shop Banner', 'Shop Banner', 'Clearance Sale'].includes(sec.type)
+                                ? 'bg-[#141416]'
+                                : ''
+                            }`}
+                          >
+                            <SectionCustomBlocks
+                              blocks={settings.blocks}
+                              alignment={settings.alignment}
+                              selectedBlockId={selectedSectionId === sec.id ? selectedBlockId : null}
+                              onSelectBlock={(blkId) => {
+                                setSelectedSectionId(sec.id);
+                                setSelectedBlockId(blkId);
+                                setExpandedSections((prev) => ({ ...prev, [sec.id]: true }));
+                              }}
+                              darkSurface={['Hero banner', 'Image banner', 'Slideshow', 'Video banner', 'News & Blog', 'Blog post', 'Editorial Shop Banner', 'Shop Banner', 'Clearance Sale'].includes(sec.type)}
+                            />
                           </div>
                         )}
 
@@ -1898,7 +2477,428 @@ export default function ShopifyPageBuilder({
         {/* ===================================================================== */}
         <aside className="w-84 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden shadow-xs z-20">
           
-          {selectedSection ? (
+          {selectedSection ? (() => {
+            const activeSectionBlocks = getSectionTreeBlocks(selectedSection);
+            const selectedBlockDesc = selectedBlockId
+              ? activeSectionBlocks.find((b) => b.id === selectedBlockId) || null
+              : null;
+            const nativeSpec = getSectionNativeArraySpec(selectedSection.type);
+
+            if (selectedBlockDesc) {
+              const blk = selectedBlockDesc.data || {};
+              const isFaqBlock = selectedBlockDesc.arrayKey === 'faqItems' || blk.type === 'faq';
+              const isPillarBlock = selectedBlockDesc.arrayKey === 'pillars';
+              const isPackageBlock = selectedBlockDesc.arrayKey === 'packages';
+              const isGalleryBlock = selectedBlockDesc.arrayKey === 'items';
+              const isTrustOrIconOrStep = ['trustBadges', 'iconItems', 'howItWorksSteps'].includes(selectedBlockDesc.arrayKey || '');
+              const isSlideBlock = selectedBlockDesc.arrayKey === 'slides';
+
+              return (
+                <div className="flex-1 flex flex-col overflow-hidden">
+                  {/* Block Editor Header */}
+                  <div className="p-3.5 px-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-slate-50/70">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBlockId(null)}
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-[#005bd3] transition-colors truncate cursor-pointer"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{selectedBlockDesc.label}</span>
+                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => moveSelectedBlock(selectedSection, selectedBlockDesc, -1)}
+                        disabled={selectedBlockDesc.index === 0}
+                        className="p-1.5 hover:bg-slate-200/70 rounded text-slate-500 disabled:opacity-30 cursor-pointer"
+                        title="Move block up"
+                      >
+                        <MoveUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveSelectedBlock(selectedSection, selectedBlockDesc, 1)}
+                        className="p-1.5 hover:bg-slate-200/70 rounded text-slate-500 cursor-pointer"
+                        title="Move block down"
+                      >
+                        <MoveDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteSelectedBlock(selectedSection, selectedBlockDesc)}
+                        className="p-1.5 hover:bg-rose-50 rounded text-slate-500 hover:text-rose-600 cursor-pointer"
+                        title="Delete block"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Block Editor Controls */}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+                    <div className="px-2.5 py-2 bg-[#eef4ff] border border-[#005bd3]/20 rounded-lg flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#005bd3]">
+                        Editing Block in {getSectionLabel(selectedSection.type)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBlockId(null)}
+                        className="text-[10px] font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                      >
+                        Section Settings
+                      </button>
+                    </div>
+
+                    {isFaqBlock && (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Question</label>
+                          <input
+                            type="text"
+                            value={selectedBlockDesc.source === 'array' ? (blk.q || '') : (blk.question || blk.title || '')}
+                            onChange={(e) =>
+                              updateSelectedBlock(
+                                selectedSection,
+                                selectedBlockDesc,
+                                selectedBlockDesc.source === 'array' ? { q: e.target.value } : { question: e.target.value, title: e.target.value }
+                              )
+                            }
+                            placeholder="Enter question..."
+                            className="w-full p-2 border border-slate-250 rounded-lg text-slate-800 font-medium text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Answer</label>
+                          <textarea
+                            rows={5}
+                            value={selectedBlockDesc.source === 'array' ? (blk.a || '') : (blk.answer || blk.text || '')}
+                            onChange={(e) =>
+                              updateSelectedBlock(
+                                selectedSection,
+                                selectedBlockDesc,
+                                selectedBlockDesc.source === 'array' ? { a: e.target.value } : { answer: e.target.value, text: e.target.value }
+                              )
+                            }
+                            placeholder="Write the detailed answer..."
+                            className="w-full p-2 border border-slate-250 rounded-lg text-slate-800 font-medium text-xs"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {isPillarBlock && (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Pillar Number</label>
+                          <input
+                            type="text"
+                            value={blk.num || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { num: e.target.value })}
+                            placeholder="01"
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Pillar Title</label>
+                          <input
+                            type="text"
+                            value={blk.title || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { title: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Description</label>
+                          <textarea
+                            rows={3}
+                            value={blk.desc || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { desc: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {isPackageBlock && (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Package Title</label>
+                          <input
+                            type="text"
+                            value={blk.title || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { title: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Starting Price</label>
+                          <input
+                            type="text"
+                            value={blk.price || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { price: e.target.value })}
+                            placeholder="$300"
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Package Photo</label>
+                          <ImageUploadInput
+                            label=""
+                            value={blk.imageUrl || blk.image || ''}
+                            onChange={(url) => updateSelectedBlock(selectedSection, selectedBlockDesc, { imageUrl: url })}
+                            placeholder="Image URL..."
+                            accept="image/*"
+                            resourceType="image"
+                            allowMediaLibrary={true}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Button Label</label>
+                          <input
+                            type="text"
+                            value={blk.btnText || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { btnText: e.target.value })}
+                            placeholder="WORK WITH ME"
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!!blk.isFeatured}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { isFeatured: e.target.checked })}
+                            className="h-4 w-4 accent-[#005bd3]"
+                          />
+                          <span className="text-[11px] font-bold text-slate-700">Highlight as Featured Package</span>
+                        </label>
+                      </div>
+                    )}
+
+                    {isGalleryBlock && (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Look Title</label>
+                          <input
+                            type="text"
+                            value={blk.title || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { title: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Category</label>
+                          <input
+                            type="text"
+                            value={blk.category || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { category: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Image</label>
+                          <ImageUploadInput
+                            label=""
+                            value={blk.image || blk.imageUrl || ''}
+                            onChange={(url) => updateSelectedBlock(selectedSection, selectedBlockDesc, { image: url })}
+                            placeholder="Image URL..."
+                            accept="image/*"
+                            resourceType="image"
+                            allowMediaLibrary={true}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {isTrustOrIconOrStep && (
+                      <div className="space-y-3">
+                        {selectedBlockDesc.arrayKey === 'howItWorksSteps' && (
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Step Number</label>
+                            <input
+                              type="text"
+                              value={blk.stepNumber || ''}
+                              onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { stepNumber: e.target.value })}
+                              className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                            />
+                          </div>
+                        )}
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Title</label>
+                          <input
+                            type="text"
+                            value={blk.title || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { title: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Description</label>
+                          <textarea
+                            rows={3}
+                            value={blk.description || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { description: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {isSlideBlock && (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Slide Heading</label>
+                          <input
+                            type="text"
+                            value={blk.title || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { title: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Subtitle</label>
+                          <input
+                            type="text"
+                            value={blk.subtitle || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { subtitle: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Slide Image</label>
+                          <ImageUploadInput
+                            label=""
+                            value={blk.imageUrl || ''}
+                            onChange={(url) => updateSelectedBlock(selectedSection, selectedBlockDesc, { imageUrl: url })}
+                            accept="image/*"
+                            resourceType="image"
+                            allowMediaLibrary={true}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Button Text</label>
+                          <input
+                            type="text"
+                            value={blk.buttonText || ''}
+                            onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { buttonText: e.target.value })}
+                            className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* General Custom Block Editors (settings.blocks items) */}
+                    {selectedBlockDesc.source === 'blocks' && !isFaqBlock && (
+                      <div className="space-y-3">
+                        {blk.type === 'divider' ? (
+                          <p className="text-[11px] text-slate-500">
+                            Editorial hairline divider block. Use the move or delete buttons above to adjust its placement.
+                          </p>
+                        ) : (
+                          <>
+                            {(blk.type === 'heading' || blk.type === 'feature') && (
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  {blk.type === 'feature' ? 'Number / Badge' : 'Eyebrow Tag'}
+                                </label>
+                                <input
+                                  type="text"
+                                  value={blk.type === 'feature' ? (blk.badge || '') : (blk.subtitle || '')}
+                                  onChange={(e) =>
+                                    updateSelectedBlock(
+                                      selectedSection,
+                                      selectedBlockDesc,
+                                      blk.type === 'feature' ? { badge: e.target.value } : { subtitle: e.target.value }
+                                    )
+                                  }
+                                  className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                                />
+                              </div>
+                            )}
+
+                            {(blk.type === 'text' || blk.type === 'heading' || blk.type === 'image' || blk.type === 'feature') && (
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  {blk.type === 'image' ? 'Image Caption' : 'Title'}
+                                </label>
+                                <input
+                                  type="text"
+                                  value={blk.title || ''}
+                                  onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { title: e.target.value })}
+                                  className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                                />
+                              </div>
+                            )}
+
+                            {(blk.type === 'text' || blk.type === 'feature') && (
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">Body Copy</label>
+                                <textarea
+                                  rows={4}
+                                  value={blk.text || ''}
+                                  onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { text: e.target.value })}
+                                  className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                                />
+                              </div>
+                            )}
+
+                            {(blk.type === 'button' || blk.type === 'buttons') && (
+                              <>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Button Text</label>
+                                  <input
+                                    type="text"
+                                    value={blk.buttonText || blk.title || ''}
+                                    onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { buttonText: e.target.value, title: e.target.value })}
+                                    className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Button Link</label>
+                                  <input
+                                    type="text"
+                                    value={blk.buttonLink || blk.linkUrl || ''}
+                                    onChange={(e) => updateSelectedBlock(selectedSection, selectedBlockDesc, { buttonLink: e.target.value, linkUrl: e.target.value })}
+                                    placeholder="/collections/all or /pages/contact"
+                                    className="w-full p-2 border border-slate-250 rounded-lg text-xs"
+                                  />
+                                </div>
+                              </>
+                            )}
+
+                            {blk.type === 'image' && (
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">Block Image</label>
+                                <ImageUploadInput
+                                  label=""
+                                  value={blk.imageUrl || ''}
+                                  onChange={(url) => updateSelectedBlock(selectedSection, selectedBlockDesc, { imageUrl: url })}
+                                  accept="image/*"
+                                  resourceType="image"
+                                  allowMediaLibrary={true}
+                                />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="pt-4 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => deleteSelectedBlock(selectedSection, selectedBlockDesc)}
+                        className="w-full py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-650 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-rose-200 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Remove block</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
             <div className="flex-1 flex flex-col overflow-hidden">
               
               {/* Top Settings Header */}
@@ -1940,8 +2940,73 @@ export default function ShopifyPageBuilder({
                 </div>
               </div>
 
-              {/* Scrollable Settings Controls (exact Shopify controls from screenshot) */}
+              {/* Scrollable Settings Controls */}
               <div className="flex-1 overflow-y-auto p-4 space-y-6 text-xs divide-y divide-slate-100 scrollbar-thin">
+
+                {/* 0. SECTION BLOCKS MANAGER */}
+                <div className="space-y-2.5 pb-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      Section Blocks ({activeSectionBlocks.length})
+                    </span>
+                    {nativeSpec ? (
+                      <button
+                        type="button"
+                        onClick={() => handleAddNativeOrCustomBlock(selectedSection, '__native__')}
+                        className="text-[11px] font-bold text-[#005bd3] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>Add {nativeSpec.nativeLabel.split(' ')[0]}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleAddNativeOrCustomBlock(selectedSection, 'text')}
+                        className="text-[11px] font-bold text-[#005bd3] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>Add block</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {activeSectionBlocks.length > 0 && (
+                    <div className="space-y-1 max-h-44 overflow-y-auto pr-0.5">
+                      {activeSectionBlocks.map((blk) => (
+                        <button
+                          key={blk.id}
+                          type="button"
+                          onClick={() => setSelectedBlockId(blk.id)}
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-[#005bd3]/40 hover:bg-[#f5f8ff] text-left transition-colors cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[9px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                              {blk.badge}
+                            </span>
+                            <span className="text-[11px] font-semibold text-slate-700 truncate group-hover:text-[#005bd3]">
+                              {blk.label}
+                            </span>
+                          </div>
+                          <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Quick Block Type Buttons */}
+                  <div className="pt-1 flex flex-wrap gap-1.5">
+                    {CUSTOM_BLOCK_TYPES.map((bt) => (
+                      <button
+                        key={bt.type}
+                        type="button"
+                        onClick={() => handleAddNativeOrCustomBlock(selectedSection, bt.type)}
+                        className="px-2 py-1 text-[10px] font-semibold bg-slate-50 hover:bg-[#eef4ff] text-slate-600 hover:text-[#005bd3] border border-slate-200 rounded-md transition-colors cursor-pointer"
+                      >
+                        + {bt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 
                 {/* 1. MEDIA / IMAGE PICKER 1 & 2 */}
                 <div className="space-y-4 pt-1">
@@ -2366,8 +3431,84 @@ export default function ShopifyPageBuilder({
                     </div>
                   )}
 
+                  {/* Specific fields for FAQs Accordion */}
+                  {selectedSection.type === 'FAQs' && (() => {
+                    const faqList = Array.isArray(selectedSection.settings.faqItems) && selectedSection.settings.faqItems.length > 0
+                      ? selectedSection.settings.faqItems
+                      : DEFAULT_FAQ_ITEMS;
+
+                    return (
+                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+                            <HelpCircle className="h-3.5 w-3.5 text-[#b58d59]" />
+                            FAQ Accordion Questions
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = [
+                                ...JSON.parse(JSON.stringify(faqList)),
+                                { q: `New Question ${faqList.length + 1}`, a: 'Provide a clear answer here.' },
+                              ];
+                              updateSectionSettings(selectedSection.id, { faqItems: next });
+                            }}
+                            className="text-[10px] font-bold text-[#005bd3] hover:underline flex items-center gap-0.5 cursor-pointer"
+                          >
+                            <Plus className="h-3 w-3" />
+                            <span>Add FAQ</span>
+                          </button>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          {faqList.map((item: any, fIdx: number) => (
+                            <div key={fIdx} className="p-2.5 bg-white border border-slate-200 rounded-lg space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-slate-500 uppercase">Item #{fIdx + 1}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = [...JSON.parse(JSON.stringify(faqList))];
+                                    next.splice(fIdx, 1);
+                                    updateSectionSettings(selectedSection.id, { faqItems: next });
+                                  }}
+                                  className="text-slate-400 hover:text-rose-600 p-0.5 cursor-pointer"
+                                  title="Remove question"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                              <input
+                                type="text"
+                                value={item.q || item.question || ''}
+                                onChange={(e) => {
+                                  const next = [...JSON.parse(JSON.stringify(faqList))];
+                                  next[fIdx] = { ...next[fIdx], q: e.target.value };
+                                  updateSectionSettings(selectedSection.id, { faqItems: next });
+                                }}
+                                placeholder="Question..."
+                                className="w-full p-1.5 border border-slate-250 rounded text-xs font-semibold text-slate-800"
+                              />
+                              <textarea
+                                rows={2}
+                                value={item.a || item.answer || ''}
+                                onChange={(e) => {
+                                  const next = [...JSON.parse(JSON.stringify(faqList))];
+                                  next[fIdx] = { ...next[fIdx], a: e.target.value };
+                                  updateSectionSettings(selectedSection.id, { faqItems: next });
+                                }}
+                                placeholder="Answer..."
+                                className="w-full p-1.5 border border-slate-250 rounded text-xs text-slate-700"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Specific fields for Client Review */}
-                  {(selectedSection.type === 'Client Reviews' || selectedSection.settings.quote) && (
+                  {(selectedSection.type === 'Client Reviews' || (selectedSection.type !== 'FAQs' && selectedSection.settings.quote)) && (
                     <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                       <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wide block">Testimonial Data</span>
                       <div>
@@ -2477,7 +3618,8 @@ export default function ShopifyPageBuilder({
 
               </div>
             </div>
-          ) : (
+            );
+          })() : (
             /* If no section is selected: General Page settings */
             <div className="p-4 space-y-4 text-xs">
               <div className="border-b border-slate-100 pb-3">
