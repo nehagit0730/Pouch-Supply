@@ -584,6 +584,21 @@ export default function App() {
               } catch (e) {}
             }
           }
+          try {
+            const draftRaw = localStorage.getItem('ps_page_preview_draft');
+            if (draftRaw) {
+              const draft = JSON.parse(draftRaw);
+              if (draft && typeof draft.ts === 'number' && Date.now() - draft.ts < 120000) {
+                const draftPages: CustomPage[] = Array.isArray(draft.pages) ? draft.pages : draft.page ? [draft.page] : [];
+                draftPages.forEach((dp) => {
+                  if (!dp) return;
+                  const idx = sanitizedPages.findIndex((sp) => sp && (sp.id === dp.id || (dp.isHomepage && sp.isHomepage) || (dp.slug && sp.slug === dp.slug)));
+                  if (idx === -1) sanitizedPages.push(dp);
+                  else sanitizedPages[idx] = dp;
+                });
+              }
+            }
+          } catch (_) {}
           setCustomPages(sanitizedPages);
           loadedPagesSuccess.current = true;
         }
@@ -592,6 +607,21 @@ export default function App() {
             ...b,
             image: normalizeUrl(b.image)
           }));
+          try {
+            const blogDraftRaw = localStorage.getItem('ps_blog_preview_draft');
+            if (blogDraftRaw) {
+              const blogDraft = JSON.parse(blogDraftRaw);
+              if (blogDraft?.post && typeof blogDraft.ts === 'number' && Date.now() - blogDraft.ts < 120000) {
+                const dp = normalizeBlogPost({
+                  ...blogDraft.post,
+                  image: normalizeUrl(blogDraft.post.image)
+                });
+                const idx = sanitizedBlogs.findIndex((b) => b.id === dp.id || (dp.slug && b.slug === dp.slug));
+                if (idx === -1) sanitizedBlogs.unshift(dp);
+                else sanitizedBlogs[idx] = dp;
+              }
+            }
+          } catch (_) {}
           setBlogs(sanitizedBlogs);
           loadedBlogsSuccess.current = true;
         }
@@ -2276,14 +2306,33 @@ export default function App() {
             )}
 
             {/* FRONTEND VIEW - SINGLE EDITORIAL BLOG POST READER */}
-            {currentTab === 'blog-detail' && (
-              <JournalArticleView
-                blogs={blogs}
-                selectedBlogSlug={selectedBlogSlug}
-                onBackToJournal={() => navigateToTab('blogs')}
-                onSelectBlog={(slug) => navigateToTab('blog-detail', slug)}
-              />
-            )}
+            {currentTab === 'blog-detail' && (() => {
+              let effectiveBlogs = blogs;
+              try {
+                const blogDraftRaw = localStorage.getItem('ps_blog_preview_draft');
+                if (blogDraftRaw) {
+                  const blogDraft = JSON.parse(blogDraftRaw);
+                  if (blogDraft?.post && typeof blogDraft.ts === 'number' && Date.now() - blogDraft.ts < 120000) {
+                    const dp = normalizeBlogPost(blogDraft.post);
+                    if (
+                      dp.slug === selectedBlogSlug ||
+                      dp.slug?.toLowerCase() === (selectedBlogSlug || '').toLowerCase()
+                    ) {
+                      const idx = blogs.findIndex((b) => b.id === dp.id || (dp.slug && b.slug === dp.slug));
+                      effectiveBlogs = idx === -1 ? [dp, ...blogs] : blogs.map((b, i) => (i === idx ? dp : b));
+                    }
+                  }
+                }
+              } catch (_) {}
+              return (
+                <JournalArticleView
+                  blogs={effectiveBlogs}
+                  selectedBlogSlug={selectedBlogSlug || ''}
+                  onBackToJournal={() => navigateToTab('blogs')}
+                  onSelectBlog={(slug) => navigateToTab('blog-detail', slug)}
+                />
+              );
+            })()}
 
             {/* FRONTEND VIEW - PRIVACY POLICY */}
             {currentTab === 'privacy-policy' && (

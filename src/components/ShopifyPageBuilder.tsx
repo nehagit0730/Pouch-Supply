@@ -471,18 +471,24 @@ export default function ShopifyPageBuilder({
 
           <div className="h-4 w-px bg-[#333] hidden sm:block" />
 
-          {/* Preview Live Storefront Button */}
-          {onPreviewLive && (
-            <button
-              type="button"
-              onClick={onPreviewLive}
-              className="px-3 py-1.5 bg-[#2a2a2a] hover:bg-[#383838] text-slate-200 hover:text-white rounded-lg text-xs font-semibold border border-[#444] transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-              title="Preview on the live storefront"
-            >
-              <Eye className="h-3.5 w-3.5 text-sky-400" />
-              <span className="hidden md:inline">Preview Storefront</span>
-            </button>
-          )}
+          {/* Preview Live Storefront Button (Opens in New Tab) */}
+          {onPreviewLive && (() => {
+            const cleanSlug = page.slug ? page.slug.replace(/^\/+/, '').replace(/\/+$/, '') : '';
+            const livePreviewUrl = page.isHomepage ? '/' : `/pages/${cleanSlug || page.id}`;
+            return (
+              <a
+                href={livePreviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onPreviewLive()}
+                className="px-3 py-1.5 bg-[#2a2a2a] hover:bg-[#383838] text-slate-200 hover:text-white rounded-lg text-xs font-semibold border border-[#444] transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                title="Preview on the live storefront (opens in new tab)"
+              >
+                <Eye className="h-3.5 w-3.5 text-sky-400" />
+                <span className="hidden md:inline">Preview Storefront</span>
+              </a>
+            );
+          })()}
 
           {/* Prominent Save Pill Button */}
           <button

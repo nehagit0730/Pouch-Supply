@@ -1286,15 +1286,8 @@ export default function AdminDashboard({
     parentOnUpdateCustomPages(localPages);
     try {
       localStorage.setItem('ps_custom_pages', JSON.stringify(localPages));
+      localStorage.setItem('ps_page_preview_draft', JSON.stringify({ page: freshPage, pages: localPages, ts: Date.now() }));
     } catch (e) {}
-
-    const cleanSlug = freshPage.slug ? freshPage.slug.replace(/^\/+/, '').replace(/\/+$/, '') : '';
-    if (onNavigateToPage) {
-      onNavigateToPage(freshPage.isHomepage ? '' : (cleanSlug || freshPage.id));
-    } else {
-      const url = freshPage.isHomepage ? '/' : `/pages/${cleanSlug || freshPage.id}`;
-      window.open(url, '_blank');
-    }
   };
 
   const [fileQuery, setFileQuery] = useState('');
@@ -3013,12 +3006,11 @@ export default function AdminDashboard({
           onPreviewLive={() => {
             const nextPages = localPages;
             parentOnUpdateCustomPages(nextPages);
+            const latestPage = localPages.find(p => p.id === pageToEdit.id) || pageToEdit;
             try {
               localStorage.setItem('ps_custom_pages', JSON.stringify(nextPages));
+              localStorage.setItem('ps_page_preview_draft', JSON.stringify({ page: latestPage, pages: nextPages, ts: Date.now() }));
             } catch (e) {}
-            const latestPage = localPages.find(p => p.id === pageToEdit.id) || pageToEdit;
-            const cleanSlug = latestPage.slug ? latestPage.slug.replace(/^\/+/, '').replace(/\/+$/, '') : '';
-            onNavigateToPage?.(latestPage.isHomepage ? '' : (cleanSlug || latestPage.id));
           }}
         />
       );
@@ -4474,17 +4466,17 @@ export default function AdminDashboard({
 
                                   {/* View Action */}
                                   <div className="relative group/tooltip">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handlePreviewCollection(col);
-                                      }}
-                                      className="p-1.5 bg-sky-50 hover:bg-sky-150 text-sky-700 rounded-md transition-all cursor-pointer hover:scale-105"
+                                    <a
+                                      href={`/collections/${encodeURIComponent(col.slug || col.id)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="p-1.5 bg-sky-50 hover:bg-sky-150 text-sky-700 rounded-md transition-all cursor-pointer hover:scale-105 inline-flex items-center justify-center"
                                       aria-label="View"
-                                      title="Preview collection"
+                                      title="Preview collection in new tab"
                                     >
                                       <Eye className="h-3.5 w-3.5" />
-                                    </button>
+                                    </a>
                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
                                       View
                                     </div>
@@ -4777,17 +4769,17 @@ export default function AdminDashboard({
 
                                   {/* View Action */}
                                   <div className="relative group/tooltip">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handlePreviewProduct(prod);
-                                      }}
-                                      className="p-1.5 bg-sky-50 hover:bg-sky-150 text-sky-700 rounded-md transition-all cursor-pointer hover:scale-105"
+                                    <a
+                                      href={`/products/${encodeURIComponent(prod.slug || prod.id)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="p-1.5 bg-sky-50 hover:bg-sky-150 text-sky-700 rounded-md transition-all cursor-pointer hover:scale-105 inline-flex items-center justify-center"
                                       aria-label="View"
-                                      title="Preview product"
+                                      title="Preview product in new tab"
                                     >
                                       <Eye className="h-3.5 w-3.5" />
-                                    </button>
+                                    </a>
                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
                                       View
                                     </div>
@@ -4962,15 +4954,19 @@ export default function AdminDashboard({
                           </div>
                         </div>
 
-                        {/* Preview (Eye/Preview Icon) */}
+                        {/* Preview (Eye/Preview Icon - Opens in New Tab) */}
                         <div className="relative group/tooltip">
-                          <button
+                          <a
+                            href={page.isHomepage ? '/' : `/pages/${encodeURIComponent((page.slug ? page.slug.replace(/^\/+/, '').replace(/\/+$/, '') : '') || page.id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             onClick={() => handlePreviewPage(page)}
-                            className="p-1.5 bg-sky-50 hover:bg-sky-150 text-sky-700 rounded-md transition-all cursor-pointer hover:scale-105"
+                            className="p-1.5 bg-sky-50 hover:bg-sky-150 text-sky-700 rounded-md transition-all cursor-pointer hover:scale-105 inline-flex items-center justify-center"
                             aria-label="Preview"
+                            title="Preview page in new tab"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                          </button>
+                          </a>
                           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
                             Preview Page
                           </div>
@@ -9524,16 +9520,21 @@ export default function AdminDashboard({
                           </td>
                           <td className="p-4">
                             <div className="flex items-center justify-center gap-2">
-                              {onNavigateToPage && (
-                                <button
-                                  type="button"
-                                  onClick={() => onNavigateToPage(`/blogs/${safeSlug}`)}
-                                  className="p-1.5 text-indigo-600 hover:text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100 rounded-md border border-indigo-200/70 transition cursor-pointer"
-                                  title="View Live Blog Post"
-                                >
-                                  <Eye className="h-3.5 w-3.5" />
-                                </button>
-                              )}
+                              <a
+                                href={`/blogs/${encodeURIComponent(safeSlug)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => {
+                                  try {
+                                    localStorage.setItem('ps_blogs', JSON.stringify(blogs));
+                                    localStorage.setItem('ps_blog_preview_draft', JSON.stringify({ slug: safeSlug, post: blog, ts: Date.now() }));
+                                  } catch (_) {}
+                                }}
+                                className="p-1.5 text-indigo-600 hover:text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100 rounded-md border border-indigo-200/70 transition cursor-pointer inline-flex items-center justify-center"
+                                title="Preview Blog Post in New Tab"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </a>
                               <button 
                                 onClick={openEditBlog}
                                 className="p-1 px-2 text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-md border border-slate-200 transition cursor-pointer"
@@ -9645,15 +9646,40 @@ export default function AdminDashboard({
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    {isEdit && onNavigateToPage && slugValue && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigateToPage(`/blogs/${slugValue}`)}
-                        className="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 shadow-xs hover:bg-indigo-100 transition cursor-pointer"
-                      >
-                        <Eye className="h-3.5 w-3.5" /> View Live Post
-                      </button>
-                    )}
+                    {(titleValue.trim() || slugValue.trim()) && (() => {
+                      const previewSlug = slugify(slugValue || titleValue) || (isEdit ? selectedBlog!.id : 'draft-preview');
+                      return (
+                        <a
+                          href={`/blogs/${encodeURIComponent(previewSlug)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            const draftTags = tagsValue.split(',').map(t => t.trim()).filter(Boolean);
+                            const previewPost: BlogPost = {
+                              id: isEdit ? selectedBlog!.id : `blog-preview-${Date.now()}`,
+                              title: titleValue.trim() || 'Untitled Post',
+                              slug: previewSlug,
+                              excerpt: (excerptValue || '').trim(),
+                              content: contentValue || '',
+                              image: (imageValue || '').trim() || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80',
+                              author: (authorValue || '').trim() || 'Jade Tailor',
+                              category: (categoryValue || '').trim() || 'News',
+                              status: (statusValue as 'Active' | 'Draft' | 'Archived') || 'Active',
+                              publishedAt: (isEdit ? selectedBlog!.publishedAt : newBlogForm.publishedAt) || new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+                              readTime: computeReadTime(contentValue || ''),
+                              tags: draftTags.length > 0 ? draftTags : ['General'],
+                            };
+                            try {
+                              localStorage.setItem('ps_blog_preview_draft', JSON.stringify({ slug: previewSlug, post: previewPost, ts: Date.now() }));
+                            } catch (_) {}
+                          }}
+                          className="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 shadow-xs hover:bg-indigo-100 transition cursor-pointer"
+                          title="Preview Blog Post in New Tab"
+                        >
+                          <Eye className="h-3.5 w-3.5" /> Preview Post
+                        </a>
+                      );
+                    })()}
                     <button
                       type="button"
                       onClick={() => { setShowAddBlog(false); setSelectedBlog(null); setBlogFormError(null); }}
