@@ -664,7 +664,7 @@ export default function AdminDashboard({
     try {
       const path = window.location.pathname.replace(/\/+$/, '');
       if (path.startsWith('/admin-dashboard/')) {
-        const sub = path.replace('/admin-dashboard/', '').split('/')[0];
+        const sub = path.replace('/admin-dashboard/', '').split('/')[0].toLowerCase();
         if (pathToTabMap[sub]) {
           return pathToTabMap[sub];
         }
@@ -677,17 +677,23 @@ export default function AdminDashboard({
 
   const [activeTab, setActiveTab] = useState<SidebarTab>(getInitialTab);
 
-  // Sync state to URL
+  // Sync state to URL without clobbering nested sub-routes, route aliases, or query params on initial load
   useEffect(() => {
     try {
       const path = window.location.pathname.replace(/\/+$/, '');
       const subPath = tabToPathMap[activeTab];
       const targetUrl = `/admin-dashboard/${subPath}`;
-      if (path !== targetUrl) {
+      const currentSub = path.startsWith('/admin-dashboard/')
+        ? path.replace('/admin-dashboard/', '').split('/')[0].toLowerCase()
+        : '';
+
+      if (path === '/admin-dashboard') {
+        window.history.replaceState({}, '', targetUrl);
+      } else if (pathToTabMap[currentSub] !== activeTab) {
         window.history.pushState({}, '', targetUrl);
       }
     } catch (e) {
-      console.warn('[AdminDashboard] Failed to pushState:', e);
+      console.warn('[AdminDashboard] Failed to sync dashboard URL:', e);
     }
   }, [activeTab]);
 
@@ -697,12 +703,13 @@ export default function AdminDashboard({
       try {
         const path = window.location.pathname.replace(/\/+$/, '');
         if (path.startsWith('/admin-dashboard/')) {
-          const sub = path.replace('/admin-dashboard/', '').split('/')[0];
-          if (pathToTabMap[sub] && pathToTabMap[sub] !== activeTab) {
-            setActiveTab(pathToTabMap[sub]);
+          const sub = path.replace('/admin-dashboard/', '').split('/')[0].toLowerCase();
+          const matchedTab = pathToTabMap[sub];
+          if (matchedTab) {
+            setActiveTab(prev => (prev !== matchedTab ? matchedTab : prev));
           }
         } else if (path === '/admin-dashboard') {
-          setActiveTab('analytics');
+          setActiveTab(prev => (prev !== 'analytics' ? 'analytics' : prev));
         }
       } catch (e) {
         console.warn('[AdminDashboard] Failed to handle popstate:', e);
@@ -711,7 +718,7 @@ export default function AdminDashboard({
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeTab]);
+  }, []);
   
   const [dbStatus, setDbStatus] = useState<{
     status: 'connected' | 'error' | 'not-configured' | 'pending';

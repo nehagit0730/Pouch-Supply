@@ -792,7 +792,15 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [currentTab]);
   const [activeCollectionId, setActiveCollectionId] = useState<string>('all');
-  const [isAdminActive, setIsAdminActive] = useState<boolean>(false);
+  const [isAdminActive, setIsAdminActive] = useState<boolean>(() => {
+    try {
+      const p = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
+      return p === '/admin-dashboard' || p.startsWith('/admin-dashboard/');
+    } catch {
+      return false;
+    }
+  });
+  const prevIsAdminActiveRef = useRef<boolean>(isAdminActive);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
     return sessionStorage.getItem('ps_admin_authenticated') === 'true';
   });
@@ -996,7 +1004,8 @@ export default function App() {
         console.warn('[History] Failed to read location pathname:', e);
       }
 
-      if (path === '/admin-dashboard' || path.startsWith('/admin-dashboard/')) {
+      const normalizedAdminCheck = path.replace(/\/+$/, '');
+      if (normalizedAdminCheck === '/admin-dashboard' || normalizedAdminCheck.startsWith('/admin-dashboard/')) {
         setIsAdminActive(true);
         return;
       } else {
@@ -1089,8 +1098,13 @@ export default function App() {
     return () => window.removeEventListener('popstate', handleLocationChange);
   }, [collections, customPages]);
 
-  // Synchronize browser URL when isAdminActive state changes in React UI
+  // Synchronize browser URL when isAdminActive state explicitly transitions in React UI
   useEffect(() => {
+    if (prevIsAdminActiveRef.current === isAdminActive) {
+      return;
+    }
+    prevIsAdminActiveRef.current = isAdminActive;
+
     let path = '';
     try {
       path = window.location.pathname;
@@ -1098,8 +1112,11 @@ export default function App() {
       console.warn('[History] Failed to read location pathname:', e);
     }
 
+    const normalizedPath = path.replace(/\/+$/, '');
+    const isOnAdminUrl = normalizedPath === '/admin-dashboard' || normalizedPath.startsWith('/admin-dashboard/');
+
     if (isAdminActive) {
-      if (!path.startsWith('/admin-dashboard')) {
+      if (!isOnAdminUrl) {
         try {
           window.history.pushState({}, '', '/admin-dashboard/analytics');
         } catch (e) {
@@ -1107,7 +1124,7 @@ export default function App() {
         }
       }
     } else {
-      if (path.startsWith('/admin-dashboard')) {
+      if (isOnAdminUrl) {
         // Switch back to matching URL for the currently active tab
         let url = '/';
         if (currentTab === 'frontend-home') {
@@ -1119,7 +1136,7 @@ export default function App() {
         } else if (currentTab === 'frontend-subscribe') {
           url = '/pages/subscribe';
         } else if (currentTab === 'frontend-account') {
-          url = '/pages/account';
+          url = `/pages/account/${accountSubTab || 'dashboard'}`;
         } else if (currentTab === 'blogs') {
           url = '/blogs';
         } else if (currentTab === 'blog-detail' && selectedBlogSlug) {
