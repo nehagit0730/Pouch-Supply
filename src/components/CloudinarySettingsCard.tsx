@@ -187,17 +187,17 @@ export default function CloudinarySettingsCard({
             <Cloud className="h-5 w-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-serif text-lg font-semibold text-slate-900">
                 Cloudinary Media Storage & CDN
               </h3>
               {status.configured ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                   Active CDN
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                   <Database className="h-3 w-3 text-amber-600" />
                   Database Fallback Active
                 </span>
@@ -224,7 +224,7 @@ export default function CloudinarySettingsCard({
               type="button"
               onClick={handleDisconnect}
               disabled={disconnecting}
-              className="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Unlink className="h-3.5 w-3.5" />
               <span>Disconnect</span>
@@ -256,28 +256,28 @@ export default function CloudinarySettingsCard({
         {/* Status Highlights */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+            <div className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
               <Cloud className="h-3 w-3 text-sky-600" /> Cloud Name
             </div>
-            <div className="text-xs font-black text-slate-800 font-mono truncate">
+            <div className="text-xs font-semibold text-slate-800 font-mono truncate">
               {status.cloudName || 'Not configured'}
             </div>
           </div>
 
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+            <div className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
               <Video className="h-3 w-3 text-indigo-600" /> Video & Image Support
             </div>
-            <div className="text-xs font-black text-slate-800">
+            <div className="font-serif text-sm font-semibold text-slate-800">
               {status.configured ? 'Ultra HD & MP4 CDN' : 'Database Storage'}
             </div>
           </div>
 
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+            <div className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
               <Database className="h-3 w-3 text-emerald-600" /> Database Backup
             </div>
-            <div className="text-xs font-black text-emerald-700">
+            <div className="font-serif text-sm font-semibold text-emerald-700">
               Auto-persisted to Neon DB
             </div>
           </div>
@@ -298,7 +298,7 @@ export default function CloudinarySettingsCard({
 
           {useUrlMode ? (
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                 Cloudinary Connection URL
               </label>
               <div className="relative">
@@ -311,14 +311,14 @@ export default function CloudinarySettingsCard({
                 />
                 <Globe className="absolute left-2.5 top-3 h-3.5 w-3.5 text-slate-400" />
               </div>
-              <p className="text-[10px] text-slate-400 mt-1">
+              <p className="text-[11px] text-slate-400 mt-1">
                 Copy from Cloudinary Dashboard &gt; API Keys &gt; Connection string.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   Cloud Name
                 </label>
                 <div className="relative">
@@ -334,7 +334,7 @@ export default function CloudinarySettingsCard({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   API Key
                 </label>
                 <div className="relative">
@@ -350,7 +350,7 @@ export default function CloudinarySettingsCard({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   API Secret {status.hasApiSecret && <span className="text-emerald-600">(Stored)</span>}
                 </label>
                 <div className="relative">
@@ -379,7 +379,7 @@ export default function CloudinarySettingsCard({
                 type="button"
                 onClick={handleTestConnection}
                 disabled={testing}
-                className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5"
+                className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${testing ? 'animate-spin text-sky-600' : ''}`} />
                 <span>{testing ? 'Testing...' : 'Test Connection'}</span>
@@ -388,7 +388,7 @@ export default function CloudinarySettingsCard({
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Cloud className="h-3.5 w-3.5 text-sky-400" />
                 <span>{saving ? 'Saving to Database...' : 'Save & Enable Cloudinary'}</span>
@@ -399,11 +399,11 @@ export default function CloudinarySettingsCard({
 
         {/* Informative Feature Bullets */}
         <div className="p-3.5 bg-sky-50/50 border border-sky-100 rounded-xl text-xs text-slate-600 space-y-1.5">
-          <div className="font-bold text-sky-900 flex items-center gap-1 text-[11px]">
+          <div className="font-semibold text-sky-900 flex items-center gap-1.5 text-xs">
             <Sparkles className="h-3.5 w-3.5 text-sky-600" />
             Where Cloudinary is used in your Atelier store:
           </div>
-          <ul className="text-[10px] space-y-1 text-slate-600 list-disc list-inside">
+          <ul className="text-[11px] space-y-1 text-slate-600 list-disc list-inside">
             <li><strong>Products & Variants:</strong> All product images and gallery media</li>
             <li><strong>Page Builder & Sections:</strong> Hero banners, Slideshows, Video banner, Testimonials, About sections</li>
             <li><strong>Files Media Manager:</strong> Upload any image or MP4/WebM video file directly to Cloudinary CDN and keep track of it in the files table</li>

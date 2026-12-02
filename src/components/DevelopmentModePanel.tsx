@@ -369,7 +369,7 @@ export default function DevelopmentModePanel() {
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200">
           <div className="space-y-1 max-w-2xl">
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-slate-900">
               Developer & Whitelabel Configuration
             </h2>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -408,29 +408,29 @@ export default function DevelopmentModePanel() {
         {/* Clean 4-Metric Environment Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/50">
           <div className="p-4">
-            <span className="text-[11px] font-medium text-slate-500 block">Storefront Access</span>
-            <span className={`text-sm font-bold mt-1 inline-flex items-center gap-1.5 ${
+            <span className="text-xs font-medium text-slate-500 block">Storefront Access</span>
+            <span className={`font-serif text-base font-semibold mt-1 inline-flex items-center gap-1.5 ${
               settings.siteProtectionMode === 'password_protected' ? 'text-amber-700' : 'text-emerald-700'
             }`}>
               {settings.siteProtectionMode === 'password_protected' ? 'Password Gate Active' : 'Public (Live)'}
             </span>
           </div>
           <div className="p-4">
-            <span className="text-[11px] font-medium text-slate-500 block">Custom Scripts</span>
-            <span className="text-sm font-bold text-slate-900 tabular-nums mt-1 block">
+            <span className="text-xs font-medium text-slate-500 block">Custom Scripts</span>
+            <span className="font-serif text-base font-semibold text-slate-900 tabular-nums mt-1 block">
               CSS {settings.customCssEnabled ? 'On' : 'Off'} · JS {settings.customJsEnabled ? 'On' : 'Off'}
             </span>
           </div>
           <div className="p-4">
-            <span className="text-[11px] font-medium text-slate-500 block">Direct UPI Rails</span>
-            <span className="text-sm font-bold text-slate-900 tabular-nums mt-1 block truncate">
+            <span className="text-xs font-medium text-slate-500 block">Direct UPI Rails</span>
+            <span className="font-mono text-sm font-semibold text-slate-900 tabular-nums mt-1.5 block truncate">
               {settings.apiKeys.upiEnabled !== false ? (settings.apiKeys.upiPhoneNumber || '8894030663') : 'Disabled'}
             </span>
           </div>
           <div className="p-4">
-            <span className="text-[11px] font-medium text-slate-500 block">Configured Integrations</span>
-            <span className="text-sm font-bold text-slate-900 tabular-nums mt-1 block">
-              {configuredServicesCount} / {apiServiceDirectory.length} services
+            <span className="text-xs font-medium text-slate-500 block">Configured Integrations</span>
+            <span className="font-serif text-base font-semibold text-slate-900 tabular-nums mt-1 block">
+              <span className="font-mono">{configuredServicesCount} / {apiServiceDirectory.length}</span> services
             </span>
           </div>
         </div>
@@ -472,7 +472,7 @@ export default function DevelopmentModePanel() {
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
             <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Custom CSS Stylesheet</h3>
+                <h3 className="font-serif text-base font-semibold text-slate-900">Custom CSS Stylesheet</h3>
                 <p className="text-xs text-slate-500">Injected dynamically into storefront &lt;head&gt;</p>
               </div>
               <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
@@ -543,7 +543,7 @@ export default function DevelopmentModePanel() {
                 type="button"
                 onClick={() => handleSave()}
                 disabled={saving}
-                className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Apply CSS</span>
@@ -555,7 +555,7 @@ export default function DevelopmentModePanel() {
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
             <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Custom JavaScript</h3>
+                <h3 className="font-serif text-base font-semibold text-slate-900">Custom JavaScript</h3>
                 <p className="text-xs text-slate-500">Executed safely on client load across storefront pages</p>
               </div>
               <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
@@ -637,7 +637,7 @@ export default function DevelopmentModePanel() {
             {/* Access Mode Switch */}
             <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Storefront Visibility</h3>
+                <h3 className="font-serif text-base font-semibold text-slate-900">Storefront Visibility</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {settings.siteProtectionMode === 'password_protected'
                     ? 'Visitors see the password gate until they enter the client password.'
@@ -813,7 +813,7 @@ export default function DevelopmentModePanel() {
           {/* Right Column: Background Asset & Gate Card Preview */}
           <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Gate Background & Preview</h3>
+              <h3 className="font-serif text-base font-semibold text-slate-900">Gate Background & Preview</h3>
               <p className="text-xs text-slate-500 mt-0.5">Upload an editorial backdrop for the password screen.</p>
             </div>
 
@@ -829,8 +829,8 @@ export default function DevelopmentModePanel() {
                 <div className="w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950" />
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/20 p-4 flex flex-col justify-end text-white">
-                <span className="text-[10px] text-slate-300 truncate">{settings.comingSoonSubtitle || 'Coming Soon'}</span>
-                <h4 className="text-sm font-bold leading-snug line-clamp-2 mt-0.5">{settings.comingSoonTitle || 'Private Showroom'}</h4>
+                <span className="text-[11px] text-slate-300 truncate">{settings.comingSoonSubtitle || 'Coming Soon'}</span>
+                <h4 className="font-serif text-base font-semibold leading-snug line-clamp-2 mt-0.5">{settings.comingSoonTitle || 'Private Showroom'}</h4>
               </div>
             </div>
 
@@ -851,7 +851,7 @@ export default function DevelopmentModePanel() {
           <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
             <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Direct UPI & Mobile Payment Rails</h3>
+                <h3 className="font-serif text-base font-semibold text-slate-900">Direct UPI & Mobile Payment Rails</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Configure Google Pay, PhonePe, Paytm, and merchant VPA used at checkout.
                 </p>
@@ -1035,7 +1035,7 @@ export default function DevelopmentModePanel() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <QrCode className="w-4 h-4 text-slate-600" />
-                <h3 className="text-sm font-bold text-slate-900">QR & Deep-Link Preview</h3>
+                <h3 className="font-serif text-base font-semibold text-slate-900">QR & Deep-Link Preview</h3>
               </div>
               <span className="text-[11px] font-mono text-slate-500 tabular-nums">{currentVpa}</span>
             </div>
@@ -1137,7 +1137,7 @@ export default function DevelopmentModePanel() {
           {/* Service Directory */}
           <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
             <div className="px-4 py-3 bg-slate-50/70">
-              <h3 className="text-xs font-bold text-slate-900">Service Directory</h3>
+              <h3 className="font-serif text-sm font-semibold text-slate-900">Service Directory</h3>
               <p className="text-[11px] text-slate-500">Select an integration to view or update credentials</p>
             </div>
 
@@ -1162,7 +1162,7 @@ export default function DevelopmentModePanel() {
                       </span>
                     </div>
                   </div>
-                  <span className={`text-[11px] font-medium shrink-0 ${
+                  <span className={`text-[11px] font-mono font-medium shrink-0 ${
                     isSelected
                       ? svc.configured ? 'text-emerald-300' : 'text-slate-300'
                       : svc.configured ? 'text-emerald-700' : 'text-slate-400'
@@ -1181,7 +1181,7 @@ export default function DevelopmentModePanel() {
               <>
                 <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">Cloudinary Media Cloud</h3>
+                    <h3 className="font-serif text-base font-semibold text-slate-900">Cloudinary Media Cloud</h3>
                     <p className="text-xs text-slate-500">Stores product images, lookbook banners, and streaming video assets</p>
                   </div>
                   <button
@@ -1193,7 +1193,7 @@ export default function DevelopmentModePanel() {
                       cloudinaryUrl: settings.apiKeys.cloudinaryUrl
                     })}
                     disabled={testResults['cloudinary']?.loading}
-                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testResults['cloudinary']?.loading ? 'animate-spin' : ''}`} />
                     <span>Test Connection</span>
@@ -1284,14 +1284,14 @@ export default function DevelopmentModePanel() {
               <>
                 <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">PostgreSQL / Neon Database</h3>
+                    <h3 className="font-serif text-base font-semibold text-slate-900">PostgreSQL / Neon Database</h3>
                     <p className="text-xs text-slate-500">Persistent database for catalog, orders, pages, and blog posts</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleTestKey('database')}
                     disabled={testResults['database']?.loading}
-                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testResults['database']?.loading ? 'animate-spin' : ''}`} />
                     <span>Ping Database</span>
@@ -1339,7 +1339,7 @@ export default function DevelopmentModePanel() {
               <>
                 <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">Razorpay Payment Gateway</h3>
+                    <h3 className="font-serif text-base font-semibold text-slate-900">Razorpay Payment Gateway</h3>
                     <p className="text-xs text-slate-500">Live card processing, UPI intents, and order webhook events</p>
                   </div>
                   <button
@@ -1349,7 +1349,7 @@ export default function DevelopmentModePanel() {
                       keySecret: settings.apiKeys.razorpayKeySecret
                     })}
                     disabled={testResults['razorpay']?.loading}
-                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testResults['razorpay']?.loading ? 'animate-spin' : ''}`} />
                     <span>Verify Keys</span>
@@ -1416,7 +1416,7 @@ export default function DevelopmentModePanel() {
                       <button
                         type="button"
                         onClick={() => copyToClipboard(`${window.location.origin}/api/razorpay/webhook`, 'Webhook URL')}
-                        className="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold cursor-pointer shrink-0"
+                        className="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
                       >
                         Copy
                       </button>
@@ -1431,7 +1431,7 @@ export default function DevelopmentModePanel() {
               <>
                 <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">SMTP Email Outbox</h3>
+                    <h3 className="font-serif text-base font-semibold text-slate-900">SMTP Email Outbox</h3>
                     <p className="text-xs text-slate-500">Transactional receipts, client styling requests, and order notifications</p>
                   </div>
                   <button
@@ -1443,7 +1443,7 @@ export default function DevelopmentModePanel() {
                       pass: settings.apiKeys.emailPass
                     })}
                     disabled={testResults['email']?.loading}
-                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testResults['email']?.loading ? 'animate-spin' : ''}`} />
                     <span>Verify SMTP</span>
@@ -1549,14 +1549,14 @@ export default function DevelopmentModePanel() {
               <>
                 <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">Google Gemini AI</h3>
+                    <h3 className="font-serif text-base font-semibold text-slate-900">Google Gemini AI</h3>
                     <p className="text-xs text-slate-500">Product descriptions, lookbook metadata, and style guidance helpers</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleTestKey('gemini', { apiKey: settings.apiKeys.geminiApiKey })}
                     disabled={testResults['gemini']?.loading}
-                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testResults['gemini']?.loading ? 'animate-spin' : ''}`} />
                     <span>Test Key</span>
@@ -1603,7 +1603,7 @@ export default function DevelopmentModePanel() {
             {activeApiService === 'analytics' && (
               <>
                 <div className="p-5">
-                  <h3 className="text-sm font-bold text-slate-900">Analytics Tracking & Project Metadata</h3>
+                  <h3 className="font-serif text-base font-semibold text-slate-900">Analytics Tracking & Project Metadata</h3>
                   <p className="text-xs text-slate-500">Whitelabel brand title and third-party measurement identifiers</p>
                 </div>
 
@@ -1657,7 +1657,7 @@ export default function DevelopmentModePanel() {
                 type="button"
                 onClick={() => handleSave()}
                 disabled={saving}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{saving ? 'Saving...' : 'Save Credentials'}</span>
@@ -1673,7 +1673,7 @@ export default function DevelopmentModePanel() {
           {/* Quick Utilities */}
           <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
             <div className="p-4 bg-slate-50/70">
-              <h3 className="text-sm font-bold text-slate-900">Session & Cache Controls</h3>
+              <h3 className="font-serif text-base font-semibold text-slate-900">Session & Cache Controls</h3>
               <p className="text-xs text-slate-500 mt-0.5">Browser cache reset, gate testing, and storefront launch</p>
             </div>
 
@@ -1734,7 +1734,7 @@ export default function DevelopmentModePanel() {
           {/* API Endpoints Table */}
           <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div className="p-4 border-b border-slate-200 bg-slate-50/70">
-              <h3 className="text-sm font-bold text-slate-900">Operational API Endpoints</h3>
+              <h3 className="font-serif text-base font-semibold text-slate-900">Operational API Endpoints</h3>
               <p className="text-xs text-slate-500 mt-0.5">Active backend routes serving storefront & admin operations</p>
             </div>
             <div className="overflow-x-auto">
@@ -1792,7 +1792,7 @@ export default function DevelopmentModePanel() {
         <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col">
           <div className="px-6 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-white">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold text-white">Coming Soon Page Preview</span>
+              <span className="font-serif text-base font-semibold text-white">Coming Soon Page Preview</span>
               {previewNotice && (
                 <span className="text-xs text-emerald-300 font-medium">{previewNotice}</span>
               )}
@@ -1800,7 +1800,7 @@ export default function DevelopmentModePanel() {
             <button
               type="button"
               onClick={() => setShowComingSoonPreview(false)}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-semibold text-slate-200 cursor-pointer"
+              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
             >
               Exit Preview
             </button>

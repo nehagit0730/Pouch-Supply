@@ -3098,7 +3098,7 @@ export default function AdminDashboard({
   }
 
   return (
-    <div id="admin-dashboard-scaffold" className="flex flex-col lg:flex-row min-h-screen bg-[#f6f6f7] text-slate-800 font-sans">
+    <div id="admin-dashboard-scaffold" className="admin-dashboard-shell flex flex-col lg:flex-row min-h-screen bg-[#f6f6f7] text-slate-800 font-sans">
       
       {/* Left sidebar Navigation */}
       {!selectedBuilderPageId && (
@@ -3111,8 +3111,8 @@ export default function AdminDashboard({
                 <div className="w-4 h-4 border-2 border-white rounded-sm"></div>
               </div>
               <div>
-                <h2 className="text-sm font-bold text-[#1a1c1d]">Admin Dashboard</h2>
-                <span className="bg-gray-100 text-[9px] px-1.5 py-0.5 rounded border border-gray-200 text-gray-500 uppercase font-bold tracking-tighter">India Edition</span>
+                <h2 className="font-serif text-base font-semibold text-[#1a1c1d] leading-tight">Admin Dashboard</h2>
+                <span className="inline-block bg-gray-100 text-[10px] px-1.5 py-0.5 rounded border border-gray-200 text-gray-600 font-semibold mt-0.5">India Edition</span>
               </div>
             </div>
 
@@ -3153,12 +3153,12 @@ export default function AdminDashboard({
                       <span>{item.label}</span>
                     </div>
                     {item.badge !== undefined && item.badge > 0 && (
-                      <span className="bg-[#e8ecf8] text-[#05164e] font-bold text-[10px] py-0.5 px-2 rounded-full border border-[#c5d0f1]">
+                      <span className="bg-[#e8ecf8] text-[#05164e] font-mono tabular-nums font-semibold text-[10px] py-0.5 px-2 rounded-full border border-[#c5d0f1]">
                         {item.badge}
                       </span>
                     )}
                     {(item as any).customBadge && (
-                      <span className="bg-indigo-100 text-indigo-700 font-extrabold text-[9px] py-0.5 px-1.5 rounded uppercase border border-indigo-200">
+                      <span className="bg-indigo-100 text-indigo-700 font-semibold text-[10px] py-0.5 px-1.5 rounded border border-indigo-200">
                         {(item as any).customBadge}
                       </span>
                     )}
@@ -3175,13 +3175,13 @@ export default function AdminDashboard({
                   setShowDbDetailsModal(true);
                   fetchDbDetails();
                 }}
-                className="w-full flex items-center justify-between p-2 rounded-md text-[12px] font-bold text-teal-800 hover:bg-teal-50 hover:text-teal-900 transition-all cursor-pointer bg-white border border-teal-200/80 shadow-xs"
+                className="w-full flex items-center justify-between p-2 rounded-md text-xs font-semibold text-teal-800 hover:bg-teal-50 hover:text-teal-900 transition-all cursor-pointer bg-white border border-teal-200/80 shadow-xs"
               >
                 <div className="flex items-center gap-2 rounded select-none text-left">
-                  <Database className="h-3.5 w-3.5 text-teal-600 shrink-0 animate-pulse" />
+                  <Database className="h-3.5 w-3.5 text-teal-600 shrink-0" />
                   <span>Neon Postgres Connection</span>
                 </div>
-                <span className="w-2 h-2 rounded-full bg-emerald-500 block shrink-0 animate-pulse ml-1" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 block shrink-0 ml-1" />
               </button>
             </div>
 
@@ -3195,7 +3195,7 @@ export default function AdminDashboard({
                   onNavigateToPage('');
                 }
               }}
-              className="mt-4 w-full flex items-center justify-center gap-2 bg-[#05164e] hover:bg-[#092275] px-3.5 py-2.5 rounded-xl text-white font-black text-[11px] uppercase tracking-wider shadow-sm transition-colors cursor-pointer select-none text-center"
+              className="mt-4 w-full flex items-center justify-center gap-2 bg-[#05164e] hover:bg-[#092275] px-3.5 py-2.5 rounded-xl text-white font-semibold text-xs whitespace-nowrap shadow-sm transition-colors cursor-pointer select-none text-center"
             >
               <Globe className="h-4 w-4 shrink-0" />
               <span>View Online Store</span>
@@ -3205,7 +3205,7 @@ export default function AdminDashboard({
               <button
                 type="button"
                 onClick={onLogoutAdmin}
-                className="mt-2 w-full flex items-center justify-center gap-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3.5 py-2 rounded-xl text-rose-700 font-bold text-[11px] uppercase tracking-wider shadow-2xs transition-colors cursor-pointer select-none text-center"
+                className="mt-2 w-full flex items-center justify-center gap-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3.5 py-2 rounded-xl text-rose-700 font-semibold text-xs whitespace-nowrap shadow-2xs transition-colors cursor-pointer select-none text-center"
               >
                 <LogOut className="h-4 w-4 shrink-0" />
                 <span>Sign Out Admin</span>
@@ -3237,9 +3237,9 @@ export default function AdminDashboard({
             {/* Quick Metrics display */}
             <div className="flex flex-wrap items-center gap-3 text-xs">
               {/* Draft Status Indicator */}
-              <div className="flex items-center gap-2 bg-white border border-slate-250 px-4 py-2.5 rounded-xl shadow-xs">
-                <span className={`h-2.5 w-2.5 rounded-full ${hasUnsavedChanges ? 'bg-[#5674d5] animate-pulse' : 'bg-emerald-500'}`} />
-                <span className="font-extrabold text-[10px] text-slate-700 uppercase tracking-widest whitespace-nowrap">
+              <div className="flex items-center gap-2 bg-white border border-slate-250 px-3.5 py-2 rounded-xl shadow-xs">
+                <span className={`h-2 w-2 rounded-full ${hasUnsavedChanges ? 'bg-[#5674d5]' : 'bg-emerald-500'}`} />
+                <span className="font-semibold text-xs text-slate-700 whitespace-nowrap">
                   {hasUnsavedChanges ? 'Unsaved Edits Present' : 'All Changes Saved'}
                 </span>
               </div>
@@ -3248,12 +3248,12 @@ export default function AdminDashboard({
               <button
                 onClick={handleGlobalSave}
                 disabled={!hasUnsavedChanges || isSaving}
-                className={`py-2.5 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all shadow-xs border ${
+                className={`py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all shadow-xs border ${
                   isSaving
                     ? 'bg-slate-700 text-white border-slate-700 cursor-wait'
                     : hasUnsavedChanges
-                    ? 'bg-[#05164e] hover:bg-[#092275] text-white border-[#05164e] cursor-pointer ring-4 ring-blue-400/30 animate-pulse font-extrabold shadow-md shadow-indigo-100'
-                    : 'bg-slate-100 text-slate-350 border-slate-200 cursor-not-allowed select-none'
+                    ? 'bg-[#05164e] hover:bg-[#092275] text-white border-[#05164e] cursor-pointer ring-4 ring-blue-400/20 shadow-md shadow-indigo-100'
+                    : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed select-none'
                 }`}
               >
                 {isSaving ? (
@@ -3272,7 +3272,7 @@ export default function AdminDashboard({
                       handleGlobalDiscard();
                     }
                   }}
-                  className="py-2.5 px-3.5 bg-red-50 text-red-700 hover:bg-red-100 border border-red-150 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all cursor-pointer"
+                  className="py-2 px-3.5 bg-red-50 text-red-700 hover:bg-red-100 border border-red-150 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer"
                   title="Discard All Draft Changes"
                 >
                   Discard
@@ -3289,20 +3289,20 @@ export default function AdminDashboard({
                     onNavigateToPage('');
                   }
                 }}
-                className="py-2.5 px-4 bg-white hover:bg-slate-150 text-[#05164e] border border-slate-250 hover:border-slate-350 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all shadow-xs cursor-pointer select-none"
+                className="py-2 px-3.5 bg-white hover:bg-slate-150 text-[#05164e] border border-slate-250 hover:border-slate-350 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all shadow-xs cursor-pointer select-none"
                 title="Open Customer Online Store"
               >
                 <Globe className="h-4 w-4 shrink-0 text-[#05164e]" />
                 <span>View Online Store</span>
               </button>
 
-              <div className="bg-white border border-slate-250 px-4 py-2.5 rounded-xl shadow-xs">
-                <span className="text-slate-400 block text-[9px] font-bold uppercase tracking-wider">Gross Sales</span>
-                <span className="font-extrabold text-slate-950 text-sm">{currentCurrency.symbol}{stats.totalSales.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              <div className="bg-white border border-slate-250 px-3.5 py-2 rounded-xl shadow-xs">
+                <span className="text-slate-500 block text-[11px] font-medium">Gross Sales</span>
+                <span className="font-serif font-semibold tabular-nums text-slate-950 text-base leading-tight">{currentCurrency.symbol}{stats.totalSales.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
-              <div className="bg-white border border-slate-250 px-4 py-2.5 rounded-xl shadow-xs">
-                <span className="text-slate-400 block text-[9px] font-bold uppercase tracking-wider">Unfulfilled</span>
-                <span className="font-extrabold text-[#5674d5] text-sm">{orders.filter(o => o.fulfillmentStatus === 'Unfulfilled').length} Orders</span>
+              <div className="bg-white border border-slate-250 px-3.5 py-2 rounded-xl shadow-xs">
+                <span className="text-slate-500 block text-[11px] font-medium">Unfulfilled</span>
+                <span className="font-serif font-semibold tabular-nums text-[#5674d5] text-base leading-tight">{orders.filter(o => o.fulfillmentStatus === 'Unfulfilled').length} Orders</span>
               </div>
             </div>
           </div>
@@ -3315,16 +3315,16 @@ export default function AdminDashboard({
               <div className="bg-amber-50/40 border border-amber-200 rounded-xl p-5 shadow-xs space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-amber-100/30">
                   <div className="space-y-1">
-                    <p className="text-xs font-black text-amber-950 uppercase tracking-wide flex items-center gap-1.5">
-                      <Sparkles className="h-4 w-4 text-amber-600 animate-pulse" />
+                    <p className="font-serif text-sm font-semibold text-amber-950 flex items-center gap-1.5">
+                      <Sparkles className="h-4 w-4 text-amber-600" />
                       Offline-Safe Mode Enabled (Memory Cache & LocalStorage)
                     </p>
-                    <p className="text-[10px] text-amber-800 leading-relaxed max-w-3xl">
-                      Configure a <code className="font-mono bg-amber-100/60 px-1 py-0.5 rounded font-bold text-amber-950">DATABASE_URL</code> below to persist layout, images, categories, and inventory securely in your own Neon Postgres database.
+                    <p className="text-xs text-amber-800 leading-relaxed max-w-3xl">
+                      Configure a <code className="font-mono bg-amber-100/60 px-1 py-0.5 rounded font-semibold text-amber-950">DATABASE_URL</code> below to persist layout, images, categories, and inventory securely in your own Neon Postgres database.
                     </p>
                   </div>
                   <div className="shrink-0">
-                    <span className="text-[9px] font-mono font-black border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 rounded-lg uppercase tracking-wider">
+                    <span className="text-[11px] font-mono font-semibold border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 rounded-lg">
                       Fallback Cache Online
                     </span>
                   </div>
@@ -3333,7 +3333,7 @@ export default function AdminDashboard({
                 {/* Secure Configuration Input Form */}
                 <div className="bg-white/80 border border-amber-200 rounded-xl p-4 space-y-3 shadow-3xs">
                   <div>
-                    <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider block mb-1">Enter your Neon Postgres Connection String:</span>
+                    <span className="text-xs font-semibold text-slate-700 block mb-1">Enter your Neon Postgres Connection String:</span>
                     <form onSubmit={handleUpdateUriSubmit} className="flex flex-col sm:flex-row gap-2">
                       <div className="relative flex-1 flex items-center">
                         <input
@@ -3341,7 +3341,7 @@ export default function AdminDashboard({
                           placeholder="postgresql://<user>:<password>@ep-xyz.us-east-2.aws.neon.tech/neondb?sslmode=require"
                           value={customUriInput}
                           onChange={(e) => setCustomUriInput(e.target.value)}
-                          className="w-full text-xs font-mono border border-slate-200 p-2.5 pr-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-505 bg-white font-bold"
+                          className="w-full text-xs font-mono border border-slate-200 p-2.5 pr-10 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-505 bg-white font-semibold"
                         />
                         <button
                           type="button"
@@ -3355,7 +3355,7 @@ export default function AdminDashboard({
                       <button
                         type="submit"
                         disabled={uriUpdating}
-                        className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-lg cursor-pointer transition-colors shrink-0 flex items-center justify-center gap-1"
+                        className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white text-xs font-semibold whitespace-nowrap px-4 py-2.5 rounded-lg cursor-pointer transition-colors shrink-0 flex items-center justify-center gap-1"
                       >
                         {uriUpdating ? (
                           <>
@@ -3529,19 +3529,19 @@ export default function AdminDashboard({
               {/* Metric sales card */}
               <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs relative">
                 <TrendingUp className="absolute top-5 right-5 text-indigo-600 h-5 w-5" />
-                <span className="text-[10px] text-slate-400 font-bold uppercase block tracking-wider">Total Revenue (All-Time)</span>
-                <h3 className="text-2xl font-black text-slate-900 mt-2">£{(stats.totalSales).toFixed(2)}</h3>
-                <div className="text-[11px] text-emerald-600 font-bold mt-2 flex items-center gap-0.5">
-                  <span>£{(stats.todaySales).toFixed(2)}</span> <span className="text-slate-400 font-medium">gross sales received today</span>
+                <span className="text-xs text-slate-500 font-semibold block">Total Revenue (All-Time)</span>
+                <h3 className="font-serif text-2xl sm:text-[28px] font-semibold tabular-nums text-slate-900 mt-2">£{(stats.totalSales).toFixed(2)}</h3>
+                <div className="text-xs text-emerald-600 font-semibold mt-2 flex items-center gap-1">
+                  <span className="font-mono tabular-nums">£{(stats.todaySales).toFixed(2)}</span> <span className="text-slate-500 font-normal">gross sales received today</span>
                 </div>
               </div>
 
               {/* Metric conversion card */}
               <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs relative">
                 <Users className="absolute top-5 right-5 text-indigo-600 h-5 w-5" />
-                <span className="text-[10px] text-slate-400 font-bold uppercase block tracking-wider">Conversion rate</span>
-                <h3 className="text-2xl font-black text-slate-900 mt-2">{stats.conversionRate.toFixed(1)}%</h3>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <span className="text-xs text-slate-500 font-semibold block">Conversion Rate</span>
+                <h3 className="font-serif text-2xl sm:text-[28px] font-semibold tabular-nums text-slate-900 mt-2">{stats.conversionRate.toFixed(1)}%</h3>
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
                   {stats.completedOrders} orders from {stats.simulatedVisits} sessions
                 </p>
                 <div className="w-full bg-slate-100 h-1.5 mt-3 rounded-full overflow-hidden">
@@ -3552,9 +3552,9 @@ export default function AdminDashboard({
               {/* Metric AOV card */}
               <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs relative">
                 <HardDrive className="absolute top-5 right-5 text-indigo-600 h-5 w-5" />
-                <span className="text-[10px] text-slate-400 font-bold uppercase block tracking-wider">Average Order Value</span>
-                <h3 className="text-2xl font-black text-slate-900 mt-2">£{stats.avgOrderValue.toFixed(2)}</h3>
-                <p className="text-[10px] text-slate-400 mt-1">Average cart check size across all sales</p>
+                <span className="text-xs text-slate-500 font-semibold block">Average Order Value</span>
+                <h3 className="font-serif text-2xl sm:text-[28px] font-semibold tabular-nums text-slate-900 mt-2">£{stats.avgOrderValue.toFixed(2)}</h3>
+                <p className="text-xs text-slate-500 mt-1">Average cart check size across all sales</p>
               </div>
 
             </div>
@@ -3564,7 +3564,7 @@ export default function AdminDashboard({
               
               {/* Chart 1: Revenue Trends */}
               <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-                <h4 className="font-extrabold text-slate-800 text-sm mb-4">Gross Revenue Chart over Time</h4>
+                <h4 className="font-serif font-semibold text-slate-900 text-base mb-4">Gross Revenue Chart over Time</h4>
                 <div className="relative h-60 bg-slate-50 rounded-lg border border-slate-100 p-4 flex items-end">
                   <div className="absolute inset-x-0 bottom-0 top-10 flex flex-col justify-between py-2 text-[9px] text-slate-400 pointer-events-none px-4">
                     <div className="border-b border-dashed border-slate-200/80 w-full pt-1">£{(stats.totalSales || 800).toFixed(2)}</div>
@@ -3629,7 +3629,7 @@ export default function AdminDashboard({
 
               {/* Chart 2: Regional Sessions Breakdown */}
               <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-                <h4 className="font-extrabold text-slate-800 text-sm mb-4">Top Geographic Customer Locations</h4>
+                <h4 className="font-serif font-semibold text-slate-900 text-base mb-4">Top Geographic Customer Locations</h4>
                 <div className="space-y-4">
                   {stats.finalGeos.map((loc, idx) => (
                     <div key={idx} className="space-y-1">
@@ -3712,7 +3712,7 @@ export default function AdminDashboard({
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-50/75 border-b border-slate-200 text-[10px] text-slate-450 font-black uppercase tracking-widest">
+                    <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 font-semibold">
                       <th className="p-4">Order ID</th>
                       <th className="p-4">Created Date</th>
                       <th className="p-4">Customer</th>
@@ -3729,16 +3729,16 @@ export default function AdminDashboard({
                     ) : (
                       filteredOrders.map(order => (
                         <tr key={order.id} className="hover:bg-slate-50/50">
-                          <td className="p-4 font-extrabold text-slate-900">
+                          <td className="p-4 font-mono tabular-nums font-semibold text-slate-900">
                             <div>{order.id}</div>
                           </td>
-                          <td className="p-4 text-slate-500">{order.date}</td>
+                          <td className="p-4 font-mono tabular-nums text-[11px] text-slate-500">{order.date}</td>
                           <td className="p-4">
-                            <p className="font-bold text-slate-850">{order.customerName}</p>
-                            <p className="text-[10px] text-slate-400">{order.customerEmail}</p>
+                            <p className="font-serif text-[13.5px] font-semibold text-slate-900">{order.customerName}</p>
+                            <p className="text-[11px] text-slate-500">{order.customerEmail}</p>
                           </td>
                           <td className="p-4 text-center">
-                            <span className={`inline-block text-[10px] uppercase font-bold py-0.5 px-2 rounded-full tracking-wider ${
+                            <span className={`inline-block text-[11px] font-semibold py-0.5 px-2.5 rounded-full ${
                               order.fulfillmentStatus === 'Fulfilled' 
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-150' 
                                 : 'bg-amber-100 text-amber-800 border border-amber-200'
@@ -3746,13 +3746,13 @@ export default function AdminDashboard({
                               {order.fulfillmentStatus}
                             </span>
                           </td>
-                          <td className="p-4 text-right font-extrabold text-slate-900">{currentCurrency.symbol}{order.total.toFixed(2)}</td>
+                          <td className="p-4 text-right font-mono tabular-nums font-semibold text-slate-900">{currentCurrency.symbol}{order.total.toFixed(2)}</td>
                           <td className="p-4 text-center">
                             <button
                               onClick={() => setSelectedOrder(order)}
-                              className="text-xs bg-slate-100 hover:bg-slate-200 border border-slate-250 hover:text-slate-900 text-slate-600 py-1 px-2.5 rounded-lg font-bold flex items-center gap-1 mx-auto cursor-pointer"
+                              className="text-xs bg-slate-100 hover:bg-slate-200 border border-slate-250 hover:text-slate-900 text-slate-700 py-1.5 px-3 rounded-lg font-semibold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              <Eye className="h-3 w-3" /> View Details
+                              <Eye className="h-3.5 w-3.5" /> View Details
                             </button>
                           </td>
                         </tr>
@@ -3781,14 +3781,14 @@ export default function AdminDashboard({
                       </button>
                       
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">#{selectedOrder.id}</h1>
-                        <span className="text-[10px] font-black uppercase py-1 px-3.5 bg-slate-100 border border-slate-200 text-slate-700 rounded-full tracking-wider shadow-3xs select-none">
+                        <h1 className="font-serif text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">Order <span className="font-mono">#{selectedOrder.id}</span></h1>
+                        <span className="text-[11px] font-semibold py-1 px-3 bg-slate-100 border border-slate-200 text-slate-700 rounded-full shadow-3xs select-none">
                           {selectedOrder.paymentStatus || 'Paid'}
                         </span>
-                        <span className="text-[10px] font-black uppercase py-1 px-3.5 bg-slate-100 border border-slate-200 text-slate-700 rounded-full tracking-wider shadow-3xs select-none">
+                        <span className="text-[11px] font-semibold py-1 px-3 bg-slate-100 border border-slate-200 text-slate-700 rounded-full shadow-3xs select-none">
                           {selectedOrder.fulfillmentStatus}
                         </span>
-                        <span className="text-[10px] font-black uppercase py-1 px-3.5 bg-slate-100 border border-slate-200 text-slate-700 rounded-full tracking-wider shadow-3xs select-none">
+                        <span className="text-[11px] font-semibold py-1 px-3 bg-slate-100 border border-slate-200 text-slate-700 rounded-full shadow-3xs select-none">
                           Archived
                         </span>
                       </div>
@@ -3871,8 +3871,8 @@ export default function AdminDashboard({
                           <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center text-xs border border-slate-200">
                             📦
                           </span>
-                          <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wide">Fulfilled</span>
-                          <span className="text-xs text-slate-400 font-semibold">#{selectedOrder.id}-F1</span>
+                          <span className="font-serif text-sm font-semibold text-slate-900">Fulfilled</span>
+                          <span className="text-xs font-mono text-slate-500">#{selectedOrder.id}-F1</span>
                         </div>
                         <button className="text-slate-400 hover:text-slate-650 cursor-pointer">
                           <MoreHorizontal className="h-4 w-4" />
@@ -3903,21 +3903,21 @@ export default function AdminDashboard({
                                     />
                                   </div>
                                   <div>
-                                    <p className="font-extrabold text-xs text-slate-900 uppercase tracking-tight hover:text-indigo-600 transition-colors">
+                                    <p className="font-serif text-sm font-semibold text-slate-900 hover:text-indigo-600 transition-colors">
                                       {item.productTitle}
                                     </p>
-                                    <div className="flex items-center gap-2 text-[10px] text-slate-405 font-bold mt-0.5">
+                                    <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium mt-0.5">
                                       <span>{variantLabel}</span>
                                       <span>•</span>
-                                      <span>{skuLabel}</span>
+                                      <span className="font-mono">{skuLabel}</span>
                                     </div>
                                   </div>
                                 </div>
                                 <div className="text-right whitespace-nowrap">
-                                  <div className="text-xs font-semibold text-slate-500">
+                                  <div className="text-xs font-mono tabular-nums text-slate-500">
                                     £{item.price.toFixed(2)} × {item.quantity}
                                   </div>
-                                  <div className="text-xs font-black text-slate-900 font-mono mt-0.5">
+                                  <div className="text-xs font-semibold text-slate-900 font-mono tabular-nums mt-0.5">
                                     £{(item.price * item.quantity).toFixed(2)}
                                   </div>
                                 </div>
@@ -3930,12 +3930,12 @@ export default function AdminDashboard({
                         {selectedOrder.trackingId && (
                           <div className="bg-emerald-50/50 border border-emerald-100 rounded-xl p-3.5 flex items-center justify-between text-xs font-medium text-left">
                             <div>
-                              <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-bold">Simulated Carrier & Tracking</span>
-                              <span className="font-extrabold text-slate-800">{selectedOrder.carrier || 'Royal Mail'}</span>
+                              <span className="text-[11px] text-slate-500 block font-medium">Simulated Carrier & Tracking</span>
+                              <span className="font-semibold text-slate-800">{selectedOrder.carrier || 'Royal Mail'}</span>
                               <span className="text-slate-300 mx-2">•</span>
-                              <span className="font-mono font-bold text-indigo-600 underline cursor-pointer">{selectedOrder.trackingId}</span>
+                              <span className="font-mono font-semibold text-indigo-600 underline cursor-pointer">{selectedOrder.trackingId}</span>
                             </div>
-                            <span className="text-[9px] bg-emerald-150 border border-emerald-200 text-emerald-800 font-extrabold uppercase py-0.5 px-2 rounded">
+                            <span className="text-[11px] bg-emerald-150 border border-emerald-200 text-emerald-800 font-semibold py-0.5 px-2.5 rounded-full">
                               Dispatched
                             </span>
                           </div>
@@ -3971,7 +3971,7 @@ export default function AdminDashboard({
                               setCarrierInput(selectedOrder.carrier || 'Royal Mail');
                               setShowTrackingModal(true);
                             }}
-                            className="py-2 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-black rounded-lg transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer select-none"
+                            className="py-2 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap rounded-lg transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer select-none"
                           >
                             <span>+ Add tracking</span>
                           </button>
@@ -3984,36 +3984,36 @@ export default function AdminDashboard({
                     <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-4">
                       <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] bg-emerald-50 border border-emerald-200 text-emerald-800 font-extrabold py-0.5 px-2.5 rounded uppercase tracking-wider select-none">
+                          <span className="text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold py-0.5 px-2.5 rounded-full select-none">
                             Paid
                           </span>
                         </div>
-                        <span className="text-[10px] font-black tracking-widest text-indigo-600 block uppercase font-mono">
+                        <span className="text-[11px] font-semibold text-indigo-600 block font-mono">
                           Razorpay Gateway {selectedOrder.razorpayPaymentId ? `(${selectedOrder.razorpayPaymentId})` : ''}
                         </span>
                       </div>
 
                       <div className="space-y-3.5 text-xs text-left">
-                        <div className="flex justify-between text-slate-500 font-semibold">
+                        <div className="flex justify-between text-slate-500 font-medium">
                           <span>Subtotal ({selectedOrder.items.reduce((sum, item) => sum + item.quantity, 0)} item)</span>
-                          <span className="font-mono text-slate-800">£{selectedOrder.total.toFixed(2)}</span>
+                          <span className="font-mono tabular-nums text-slate-800">£{selectedOrder.total.toFixed(2)}</span>
                         </div>
                         
-                        <div className="flex justify-between font-extrabold text-slate-900 text-sm border-t border-slate-100 pt-3">
+                        <div className="flex justify-between font-semibold text-slate-900 text-sm border-t border-slate-100 pt-3">
                           <span>Total</span>
-                          <span className="font-mono">£{selectedOrder.total.toFixed(2)}</span>
+                          <span className="font-mono tabular-nums">£{selectedOrder.total.toFixed(2)}</span>
                         </div>
 
-                        <div className="flex justify-between text-slate-600 font-bold border-t border-slate-100 pt-3">
+                        <div className="flex justify-between text-slate-600 font-semibold border-t border-slate-100 pt-3">
                           <span>Paid by customer</span>
-                          <span className="font-mono text-slate-900">£{selectedOrder.total.toFixed(2)}</span>
+                          <span className="font-mono tabular-nums text-slate-900">£{selectedOrder.total.toFixed(2)}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* TIMELINE FEED CARD */}
                     <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-6 text-left">
-                      <h3 className="font-black text-sm text-slate-900 uppercase tracking-wider">Timeline</h3>
+                      <h3 className="font-serif font-semibold text-base text-slate-900">Timeline</h3>
                       
                       {/* Leave a comment Input panel */}
                       <div className="flex gap-3 items-start">
@@ -4049,7 +4049,7 @@ export default function AdminDashboard({
                                 }
                               }}
                               disabled={!timelineComment.trim()}
-                              className="py-1 px-3 bg-[#0F172A] hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none text-white text-[10px] font-black rounded-lg transition-all shadow-3xs cursor-pointer select-none uppercase tracking-widest"
+                              className="py-1.5 px-3 bg-[#0F172A] hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none text-white text-xs font-semibold rounded-lg transition-all shadow-3xs cursor-pointer select-none whitespace-nowrap"
                             >
                               Post
                             </button>
@@ -4057,7 +4057,7 @@ export default function AdminDashboard({
                         </div>
                       </div>
 
-                      <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest text-center block border-b border-slate-100 pb-3">
+                      <span className="text-[11px] text-slate-500 font-medium text-center block border-b border-slate-100 pb-3">
                         Only you and other staff can see comments
                       </span>
 
@@ -4110,7 +4110,7 @@ export default function AdminDashboard({
                     {/* CUSTOMER NOTES CARD */}
                     <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
                       <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Notes</span>
+                        <span className="font-serif text-sm font-semibold text-slate-900">Notes</span>
                         <button className="text-slate-400 hover:text-slate-600 cursor-pointer">
                           <Pencil className="h-3.5 w-3.5 stroke-[2.5]" />
                         </button>
@@ -4123,9 +4123,9 @@ export default function AdminDashboard({
                     {/* CHANNEL CARD */}
                     <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
                       <div className="pb-2 border-b border-slate-100">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Channel Information</span>
+                        <span className="font-serif text-sm font-semibold text-slate-900">Channel Information</span>
                       </div>
-                      <p className="text-xs font-black text-slate-700 mt-3 uppercase tracking-tight">
+                      <p className="text-xs font-semibold text-slate-700 mt-3">
                         Channel: Draft Orders
                       </p>
                     </div>
@@ -4133,7 +4133,7 @@ export default function AdminDashboard({
                     {/* CUSTOMER PROFILE CARD */}
                     <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-4">
                       <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Customer</span>
+                        <span className="font-serif text-sm font-semibold text-slate-900">Customer</span>
                         <button className="text-slate-400 hover:text-slate-650 cursor-pointer">
                           <MoreHorizontal className="h-4 w-4" />
                         </button>
@@ -4141,34 +4141,34 @@ export default function AdminDashboard({
 
                       <div className="space-y-4 text-xs">
                         <div>
-                          <span className="font-extrabold text-[#05164e] hover:underline cursor-pointer block text-[13px]">
+                          <span className="font-serif font-semibold text-[#05164e] hover:underline cursor-pointer block text-sm">
                             {selectedOrder.customerName || 'Rahul Dhiman'}
                           </span>
-                          <span className="text-slate-500 font-bold mt-0.5 block hover:underline cursor-pointer">
+                          <span className="text-slate-500 font-medium mt-0.5 block hover:underline cursor-pointer">
                             1 order
                           </span>
                         </div>
 
                         <div>
-                          <span className="text-[9.5px] font-extrabold text-slate-405 block uppercase tracking-wider">Contact Information</span>
+                          <span className="text-[11px] font-semibold text-slate-500 block">Contact Information</span>
                           <span className="font-semibold text-slate-700 mt-1 block break-all">
                             {selectedOrder.customerEmail || 'No email provided'}
                           </span>
-                          <span className="text-slate-450 font-medium mt-0.5 block">
+                          <span className="text-slate-500 font-medium mt-0.5 block">
                             No phone number
                           </span>
                         </div>
 
                         <div>
-                          <span className="text-[9.5px] font-extrabold text-slate-405 block uppercase tracking-wider">Shipping Address</span>
+                          <span className="text-[11px] font-semibold text-slate-500 block">Shipping Address</span>
                           <span className="font-medium text-slate-600 mt-1 block leading-relaxed">
                             {selectedOrder.destination || 'No shipping address provided'}
                           </span>
                         </div>
 
                         <div>
-                          <span className="text-[9.5px] font-extrabold text-slate-405 block uppercase tracking-wider">Billing Address</span>
-                          <span className="font-medium text-slate-455 mt-1 block">
+                          <span className="text-[11px] font-semibold text-slate-500 block">Billing Address</span>
+                          <span className="font-medium text-slate-500 mt-1 block">
                             No billing address provided
                           </span>
                         </div>
@@ -4178,12 +4178,12 @@ export default function AdminDashboard({
                     {/* CONVERSION CARD */}
                     <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-2">
                       <div className="pb-2 border-b border-slate-100">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Conversion summary</span>
+                        <span className="font-serif text-sm font-semibold text-slate-900">Conversion Summary</span>
                       </div>
                       <p className="text-xs text-slate-500 font-medium leading-relaxed pt-1">
                         There aren't any conversion details available for this order.
                       </p>
-                      <span className="text-xs text-[#05164e] font-black hover:underline cursor-pointer flex items-center gap-0.5 select-none">
+                      <span className="text-xs text-[#05164e] font-semibold hover:underline cursor-pointer flex items-center gap-0.5 select-none">
                         Learn more
                       </span>
                     </div>
@@ -4191,13 +4191,13 @@ export default function AdminDashboard({
                     {/* RISK CARD */}
                     <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
                       <div className="pb-2 border-b border-slate-100">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Order Risk</span>
+                        <span className="font-serif text-sm font-semibold text-slate-900">Order Risk</span>
                       </div>
-                      <div className="flex items-center gap-2 mt-3 text-xs text-emerald-600 font-bold">
+                      <div className="flex items-center gap-2 mt-3 text-xs text-emerald-600 font-semibold">
                         <span className="text-emerald-500">✔</span>
                         <span>Low Risk</span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-semibold mt-1 block">
+                      <span className="text-[11px] text-slate-500 font-medium mt-1 block">
                         All simulated checkout checks passed.
                       </span>
                     </div>
@@ -4213,7 +4213,7 @@ export default function AdminDashboard({
                       
                       {/* Modal Header */}
                       <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                        <span className="font-extrabold text-xs text-slate-900 uppercase tracking-wider">Add tracking</span>
+                        <span className="font-serif font-semibold text-base text-slate-900">Add Tracking</span>
                         <button
                           onClick={() => setShowTrackingModal(false)}
                           className="p-1 bg-slate-200 hover:bg-slate-300 rounded-full text-slate-600 cursor-pointer select-none transition-colors"
@@ -4227,7 +4227,7 @@ export default function AdminDashboard({
                         
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="text-[10px] font-black uppercase text-slate-450 block mb-1 tracking-wider">
+                            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
                               Tracking number
                             </label>
                             <input
@@ -4235,12 +4235,12 @@ export default function AdminDashboard({
                               value={trackingNumberInput}
                               onChange={(e) => setTrackingNumberInput(e.target.value)}
                               placeholder="e.g. 1Z9999999999999999"
-                              className="w-full p-2.5 border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none rounded-lg bg-slate-50/50 font-medium"
+                              className="w-full p-2.5 border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none rounded-lg bg-slate-50/50 font-mono text-xs"
                             />
                           </div>
 
                           <div>
-                            <label className="text-[10px] font-black uppercase text-slate-450 block mb-1 tracking-wider">
+                            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
                               Shipping carrier
                             </label>
                             <select
@@ -4258,7 +4258,7 @@ export default function AdminDashboard({
                           </div>
                         </div>
 
-                        <button className="text-[#05164e] hover:text-[#092275] font-black text-xs flex items-center gap-1 hover:underline cursor-pointer py-1 mt-1 select-none">
+                        <button className="text-[#05164e] hover:text-[#092275] font-semibold text-xs flex items-center gap-1 hover:underline cursor-pointer py-1 mt-1 select-none">
                           <span className="text-sm">+</span>
                           <span>Add another tracking number</span>
                         </button>
@@ -4269,7 +4269,7 @@ export default function AdminDashboard({
                       <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3">
                         <button
                           onClick={() => setShowTrackingModal(false)}
-                          className="py-2 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-lg cursor-pointer transition-all shadow-3xs"
+                          className="py-2 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold whitespace-nowrap rounded-lg cursor-pointer transition-all shadow-3xs"
                         >
                           Cancel
                         </button>
@@ -4295,7 +4295,7 @@ export default function AdminDashboard({
                               }));
                             }
                           }}
-                          className="py-2 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-black rounded-lg cursor-pointer transition-all shadow-2xs uppercase tracking-widest"
+                          className="py-2 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap rounded-lg cursor-pointer transition-all shadow-2xs"
                         >
                           Save
                         </button>
@@ -4358,19 +4358,19 @@ export default function AdminDashboard({
                   <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
                     <div className="p-4">
                       <span className="text-[11px] font-medium text-slate-500 block">Total Collections</span>
-                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalCols}</span>
+                      <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">{totalCols}</span>
                     </div>
                     <div className="p-4">
                       <span className="text-[11px] font-medium text-slate-500 block">Manual Curations</span>
-                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{manualCols}</span>
+                      <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">{manualCols}</span>
                     </div>
                     <div className="p-4">
                       <span className="text-[11px] font-medium text-slate-500 block">Smart / Automated</span>
-                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{smartCols}</span>
+                      <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">{smartCols}</span>
                     </div>
                     <div className="p-4">
                       <span className="text-[11px] font-medium text-slate-500 block">Linked Product Slots</span>
-                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalAssignments}</span>
+                      <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">{totalAssignments}</span>
                     </div>
                   </div>
 
@@ -4829,7 +4829,7 @@ export default function AdminDashboard({
                       className="p-4 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
                     >
                       <span className="text-[11px] font-medium text-slate-500 block">Total Catalog</span>
-                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalProds}</span>
+                      <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">{totalProds}</span>
                     </button>
                     <button
                       type="button"
@@ -4837,7 +4837,7 @@ export default function AdminDashboard({
                       className="p-4 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
                     >
                       <span className="text-[11px] font-medium text-slate-500 block">Published Active</span>
-                      <span className="text-xl font-bold text-emerald-700 tabular-nums mt-1 block">{activeProds}</span>
+                      <span className="font-serif text-2xl font-semibold text-emerald-700 tabular-nums mt-1 block">{activeProds}</span>
                     </button>
                     <button
                       type="button"
@@ -4845,7 +4845,7 @@ export default function AdminDashboard({
                       className="p-4 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
                     >
                       <span className="text-[11px] font-medium text-slate-500 block">Draft / Unlisted</span>
-                      <span className="text-xl font-bold text-slate-700 tabular-nums mt-1 block">{draftProds}</span>
+                      <span className="font-serif text-2xl font-semibold text-slate-700 tabular-nums mt-1 block">{draftProds}</span>
                     </button>
                     <button
                       type="button"
@@ -4853,7 +4853,7 @@ export default function AdminDashboard({
                       className="p-4 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
                     >
                       <span className="text-[11px] font-medium text-slate-500 block">Low Stock Alerts</span>
-                      <span className={`text-xl font-bold tabular-nums mt-1 block ${lowStockProds > 0 ? 'text-amber-600' : 'text-slate-900'}`}>
+                      <span className={`font-serif text-2xl font-semibold tabular-nums mt-1 block ${lowStockProds > 0 ? 'text-amber-600' : 'text-slate-900'}`}>
                         {lowStockProds}
                       </span>
                     </button>
@@ -5278,19 +5278,19 @@ export default function AdminDashboard({
             {!selectedBuilderPageId ? (
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white border border-slate-200 p-4 rounded-xl shadow-xs">
-                  <span className="text-xs text-slate-500 font-extrabold uppercase tracking-wider">List of customizable templates ({localPages.length})</span>
+                  <span className="font-serif text-sm font-semibold text-slate-900">Customizable Page Templates <span className="font-mono text-xs text-slate-500">({localPages.length})</span></span>
                   
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={handleExportPages}
-                      className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                      className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap"
                       title="Export all pages to JSON backup file"
                     >
                       <Download className="h-3.5 w-3.5 text-slate-500" /> Export Backup
                     </button>
 
                     <label
-                      className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs cursor-pointer"
+                      className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap"
                       title="Import pages from JSON backup"
                     >
                       <Upload className="h-3.5 w-3.5 text-slate-500" /> Import Backup
@@ -5304,9 +5304,9 @@ export default function AdminDashboard({
 
                     <button
                       onClick={() => setShowAddPage(true)}
-                      className="bg-slate-900 hover:bg-slate-850 text-white font-bold text-xs p-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      className="bg-slate-900 hover:bg-slate-850 text-white font-semibold text-xs py-2 px-4 rounded-lg flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap"
                     >
-                      <Plus className="h-4 w-4" /> Add Page Template
+                      <Plus className="h-3.5 w-3.5" /> Add Page Template
                     </button>
                   </div>
                 </div>
@@ -5315,29 +5315,29 @@ export default function AdminDashboard({
                   {localPages.map(page => (
                     <div key={page.id} className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 hover:bg-slate-50/50">
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="font-serif font-semibold text-slate-900 text-sm flex items-center gap-1.5">
                             {page.title}
                           </h4>
-                          <span className={`text-[8px] py-0.5 px-1.5 font-bold uppercase tracking-widest rounded ${
-                            page.visibility === 'Visible' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'
+                          <span className={`text-[11px] py-0.5 px-2 font-semibold rounded-full ${
+                            page.visibility === 'Visible' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
                           }`}>
                             {page.visibility}
                           </span>
                           {page.isHomepage && (
-                            <span className="text-[8px] py-0.5 px-2 font-black uppercase tracking-widest rounded bg-[#5674d5] text-white flex items-center gap-1 shadow-2xs">
-                              🏠 Active Homepage ({page.sections?.length || DEFAULT_PAGES[0]?.sections.length || 12} Sections)
+                            <span className="text-[11px] py-0.5 px-2.5 font-semibold rounded-full bg-[#5674d5] text-white flex items-center gap-1 shadow-2xs">
+                              Active Homepage ({page.sections?.length || DEFAULT_PAGES[0]?.sections.length || 12} Sections)
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-slate-400 mt-1">
-                          Route URL: <span className="font-mono bg-slate-100 px-1 rounded">{page.isHomepage ? '/' : `/pages/${page.slug}`}</span> • Last updated {page.updatedAt || 'Just Now'} • <span className="font-semibold text-slate-600">{page.sections?.length || 0} Layout Modules</span>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Route URL: <span className="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">{page.isHomepage ? '/' : `/pages/${page.slug}`}</span> · Last updated <span className="tabular-nums">{page.updatedAt || 'Just Now'}</span> · <span className="font-semibold text-slate-700 tabular-nums">{page.sections?.length || 0} Layout Modules</span>
                         </p>
                         {page.isHomepage && (
                           <div className="flex flex-wrap gap-1 mt-1.5 max-w-xl">
                             {(page.sections || []).map((sec, sIdx) => (
-                              <span key={sec.id || sIdx} className="text-[8px] bg-slate-100 text-slate-700 font-medium px-1.5 py-0.5 rounded border border-slate-200/60 flex items-center gap-1">
-                                <span className="font-mono text-slate-400 text-[7px]">{sIdx + 1}</span> {sec.type}
+                              <span key={sec.id || sIdx} className="text-[10px] bg-slate-100 text-slate-700 font-medium px-1.5 py-0.5 rounded border border-slate-200/60 flex items-center gap-1">
+                                <span className="font-mono text-slate-400 text-[9px] tabular-nums">{sIdx + 1}</span> {sec.type}
                               </span>
                             ))}
                           </div>
@@ -5470,13 +5470,13 @@ export default function AdminDashboard({
                   <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
                     <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full shadow-2xl">
                       <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
-                        <h3 className="font-extrabold text-slate-800 text-sm">Create Customizable Page</h3>
-                        <button onClick={() => setShowAddPage(false)} className="text-slate-400 cursor-pointer text-xs font-bold">Close</button>
+                        <h3 className="font-serif font-semibold text-slate-900 text-base">Create Customizable Page</h3>
+                        <button onClick={() => setShowAddPage(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer text-xs font-semibold">Close</button>
                       </div>
 
                       <form onSubmit={handleAddPageSubmit} className="space-y-4 text-xs">
                         <div>
-                          <label className="block font-bold text-slate-600 uppercase tracking-widest text-[9px] mb-1">Page Name</label>
+                          <label className="block font-semibold text-slate-600 text-xs mb-1">Page Name</label>
                           <input
                             id="page-form-title"
                             type="text"
@@ -5484,24 +5484,24 @@ export default function AdminDashboard({
                             placeholder="e.g. Summer Promos"
                             value={newPageForm.title}
                             onChange={(e) => setNewPageForm({ ...newPageForm, title: e.target.value })}
-                            className="w-full border p-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500"
+                            className="w-full border border-slate-200 p-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500"
                           />
                         </div>
                         <div>
-                          <label className="block font-bold text-slate-600 uppercase tracking-widest text-[9px] mb-1">Route Slug parameter</label>
+                          <label className="block font-semibold text-slate-600 text-xs mb-1">Route Slug</label>
                           <input
                             id="page-form-slug"
                             type="text"
                             placeholder="e.g. summer-promotions"
                             value={newPageForm.slug}
                             onChange={(e) => setNewPageForm({ ...newPageForm, slug: e.target.value })}
-                            className="w-full border p-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500"
+                            className="w-full border border-slate-200 p-2.5 rounded-lg font-mono text-xs focus:outline-none focus:ring-1 focus:ring-slate-500"
                           />
                         </div>
 
                         <button
                           type="submit"
-                          className="w-full bg-slate-900 text-white font-bold py-2 rounded-lg cursor-pointer"
+                          className="w-full bg-slate-900 text-white font-semibold py-2.5 rounded-lg cursor-pointer"
                         >
                           Create Page Container
                         </button>
@@ -5532,10 +5532,10 @@ export default function AdminDashboard({
                       ← Exit Builder
                     </button>
                     <div>
-                      <span className="text-xs font-black uppercase tracking-widest block">{currentlyEditingPage?.title}</span>
+                      <span className="font-serif text-base font-semibold block text-white">{currentlyEditingPage?.title}</span>
                       <div className="flex items-center gap-1.5 mt-0.5 select-none">
-                        <span className={`h-2 w-2 rounded-full ${hasUnsavedChanges ? 'bg-amber-400 animate-pulse' : 'bg-emerald-500'}`} />
-                        <span className="text-[9px] text-slate-300 font-bold">
+                        <span className={`h-2 w-2 rounded-full ${hasUnsavedChanges ? 'bg-amber-400' : 'bg-emerald-500'}`} />
+                        <span className="text-[11px] text-slate-300 font-medium">
                           {hasUnsavedChanges ? 'Unsaved Customizations' : 'All Changes Saved & Live'}
                         </span>
                       </div>
@@ -5562,7 +5562,7 @@ export default function AdminDashboard({
                             } catch (e) {}
                           }
                         }}
-                        className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[10px] py-1.5 px-3 rounded-lg border border-amber-400/40 cursor-pointer transition flex items-center gap-1.5 shadow-xs"
+                        className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold text-xs py-1.5 px-3 rounded-lg border border-amber-400/40 cursor-pointer transition flex items-center gap-1.5 shadow-xs whitespace-nowrap"
                         title="Sync sections to the 12 live homepage sections"
                       >
                         <RefreshCw className="h-3 w-3 text-amber-300" />
@@ -5577,7 +5577,7 @@ export default function AdminDashboard({
                             setSelectedBuilderSectionId(null);
                           }
                         }}
-                        className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] py-1.5 px-3 rounded-lg border border-slate-700 cursor-pointer transition"
+                        className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs py-1.5 px-3 rounded-lg border border-slate-700 cursor-pointer transition whitespace-nowrap"
                       >
                         Revert Draft
                       </button>
@@ -5585,11 +5585,11 @@ export default function AdminDashboard({
                     <button
                       onClick={handleGlobalSave}
                       disabled={!hasUnsavedChanges || isSaving}
-                      className={`font-extrabold text-[10px] py-1.5 px-4 rounded-lg flex items-center gap-1.5 uppercase tracking-wider transition-all duration-300 shadow-sm border ${
+                      className={`font-semibold text-xs py-1.5 px-4 rounded-lg flex items-center gap-1.5 transition-all duration-300 shadow-sm border whitespace-nowrap ${
                         isSaving
                           ? 'bg-slate-700 text-slate-300 border-slate-700 cursor-wait'
                           : hasUnsavedChanges
-                          ? 'bg-[#05164e] hover:bg-[#092275] text-white border-[#05164e] cursor-pointer ring-4 ring-blue-400/40 animate-pulse shadow-md shadow-blue-900/30 font-black'
+                          ? 'bg-[#05164e] hover:bg-[#092275] text-white border-[#05164e] cursor-pointer ring-4 ring-blue-400/30 shadow-md shadow-blue-900/30'
                           : 'bg-slate-800 text-slate-400 border-slate-700 cursor-not-allowed select-none'
                       }`}
                     >
@@ -5612,9 +5612,9 @@ export default function AdminDashboard({
                     <div className="bg-white border rounded-xl p-4 shadow-xs space-y-4">
                       <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                         <div>
-                          <h4 className="font-black text-slate-700 uppercase tracking-wide text-xs">Page Sections</h4>
+                          <h4 className="font-serif font-semibold text-slate-900 text-sm">Page Sections</h4>
                           {currentlyEditingPage?.isHomepage && (
-                            <span className="text-[8.5px] font-bold text-[#b58d59] block mt-0.5">
+                            <span className="text-[11px] font-medium text-[#b58d59] block mt-0.5">
                               Live Homepage ({currentlyEditingPage.sections.length} Sections)
                             </span>
                           )}
@@ -5692,8 +5692,8 @@ export default function AdminDashboard({
                             <div className="shrink-0 p-1 bg-white border border-slate-200 rounded-lg shadow-2xs">
                               {getSectionIcon(sec.type)}
                             </div>
-                            <div className="truncate text-left font-bold text-slate-800">
-                              <span className="text-[8px] text-slate-400 block font-mono uppercase leading-none mb-0.5">Sec {idx + 1}</span>
+                            <div className="truncate text-left font-semibold text-slate-800">
+                              <span className="text-[10px] text-slate-400 block font-mono leading-none mb-0.5 tabular-nums">Sec {idx + 1}</span>
                               <span className="truncate block leading-tight">{getSectionLabel(sec.type)}</span>
                             </div>
                           </div>
@@ -5727,7 +5727,7 @@ export default function AdminDashboard({
                       ))}
                       {(!currentlyEditingPage?.sections || currentlyEditingPage.sections.length === 0) && (
                         <div className="text-center py-6 border border-dashed border-slate-200 rounded-xl bg-slate-50">
-                          <p className="text-[10px] text-slate-400">No layout modules created yet.</p>
+                          <p className="text-xs text-slate-400">No layout modules created yet.</p>
                         </div>
                       )}
                     </div>
@@ -5735,7 +5735,7 @@ export default function AdminDashboard({
                     {/* Add Section toolbar dropdown */}
                     <div className="border-t border-slate-100 pt-4 space-y-3">
                       <div>
-                        <label className="text-[10px] font-bold text-slate-400 block uppercase tracking-wide mb-1.5">Add Layout Module</label>
+                        <label className="text-xs font-semibold text-slate-600 block mb-1.5">Add Layout Module</label>
                         <div className="relative">
                           <input 
                             type="text"
@@ -5774,10 +5774,10 @@ export default function AdminDashboard({
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-extrabold text-slate-800 group-hover:text-indigo-650 transition-colors uppercase tracking-tight">{item.label}</span>
+                                <span className="text-xs font-semibold text-slate-800 group-hover:text-indigo-650 transition-colors">{item.label}</span>
                                 <Plus className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 shrink-0" />
                               </div>
-                              <p className="text-[9px] text-slate-450 leading-tight mt-0.5 line-clamp-1">{item.desc}</p>
+                              <p className="text-[11px] text-slate-500 leading-tight mt-0.5 line-clamp-1">{item.desc}</p>
                             </div>
                           </button>
                         ))}
@@ -9024,7 +9024,7 @@ export default function AdminDashboard({
                     <Cloud className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-900">Media Asset Library</h3>
+                    <h3 className="font-serif text-base font-semibold text-slate-900">Media Asset Library</h3>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5 tabular-nums">
                       <span>{totalMedia} total files</span>
                       <span aria-hidden="true">·</span>
@@ -9532,11 +9532,11 @@ export default function AdminDashboard({
                           <Upload className="h-4 w-4" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-slate-900 text-sm">Upload Media Asset</h3>
-                          <p className="text-[11px] text-slate-500">Image & MP4 Video CDN with Database Backup</p>
+                          <h3 className="font-serif font-semibold text-slate-900 text-base">Upload Media Asset</h3>
+                          <p className="text-xs text-slate-500">Image & MP4 Video CDN with Database Backup</p>
                         </div>
                       </div>
-                      <button onClick={() => setShowAddFile(false)} className="text-slate-400 hover:text-slate-650 cursor-pointer text-xs font-bold p-1">Close</button>
+                      <button onClick={() => setShowAddFile(false)} className="text-slate-400 hover:text-slate-650 cursor-pointer text-xs font-semibold p-1">Close</button>
                     </div>
 
                     <div className="space-y-4 text-xs">
@@ -9638,19 +9638,19 @@ export default function AdminDashboard({
               <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
                 <div className="p-4">
                   <span className="text-[11px] font-medium text-slate-500 block">Registered Customers</span>
-                  <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalCusts}</span>
+                  <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">{totalCusts}</span>
                 </div>
                 <div className="p-4">
                   <span className="text-[11px] font-medium text-slate-500 block">Email Subscribers</span>
-                  <span className="text-xl font-bold text-emerald-700 tabular-nums mt-1 block">{subscribedCusts}</span>
+                  <span className="font-serif text-2xl font-semibold text-emerald-700 tabular-nums mt-1 block">{subscribedCusts}</span>
                 </div>
                 <div className="p-4">
                   <span className="text-[11px] font-medium text-slate-500 block">Total Customer Orders</span>
-                  <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalCustOrders}</span>
+                  <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">{totalCustOrders}</span>
                 </div>
                 <div className="p-4">
                   <span className="text-[11px] font-medium text-slate-500 block">Lifetime Revenue</span>
-                  <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">
+                  <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">
                     {formatPrice(totalCustRevenue, settingsCurrency)}
                   </span>
                 </div>
@@ -9787,7 +9787,7 @@ export default function AdminDashboard({
                                     {initials}
                                   </div>
                                   <div className="min-w-0">
-                                    <span className="font-semibold text-slate-900 group-hover:text-indigo-700 block truncate">
+                                    <span className="font-serif text-[13.5px] font-semibold text-slate-900 group-hover:text-indigo-700 block truncate">
                                       {cust.name}
                                     </span>
                                     <span className="text-[11px] text-slate-500 block truncate">
@@ -9813,14 +9813,14 @@ export default function AdminDashboard({
                               <td className="py-3 px-4 text-right font-medium text-slate-700 tabular-nums whitespace-nowrap">
                                 {cust.ordersCount} orders
                               </td>
-                              <td className="py-3 px-4 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                              <td className="py-3 px-4 text-right font-semibold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                 {formatPrice(cust.amountSpent, settingsCurrency)}
                               </td>
                               <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                 <button
                                   type="button"
                                   onClick={() => setSelectedCustomerDetail(cust)}
-                                  className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
                                 >
                                   Inspect
                                 </button>
@@ -9846,7 +9846,7 @@ export default function AdminDashboard({
                   >
                     <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-base font-semibold text-slate-900">{selectedCustomerDetail.name}</h3>
+                        <h3 className="font-serif text-lg font-semibold text-slate-900">{selectedCustomerDetail.name}</h3>
                         <p className="text-xs text-slate-500">{selectedCustomerDetail.email}</p>
                       </div>
                       <button
@@ -9862,26 +9862,26 @@ export default function AdminDashboard({
                       <div className="grid grid-cols-3 border border-slate-200 rounded-xl divide-x divide-slate-200">
                         <div className="p-3">
                           <span className="text-[11px] text-slate-500 block">Orders</span>
-                          <span className="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">
+                          <span className="font-serif text-lg font-semibold text-slate-900 tabular-nums mt-0.5 block">
                             {selectedCustomerDetail.ordersCount}
                           </span>
                         </div>
                         <div className="p-3">
                           <span className="text-[11px] text-slate-500 block">Total Spent</span>
-                          <span className="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">
+                          <span className="font-serif text-lg font-semibold text-slate-900 tabular-nums mt-0.5 block">
                             {formatPrice(selectedCustomerDetail.amountSpent, settingsCurrency)}
                           </span>
                         </div>
                         <div className="p-3">
                           <span className="text-[11px] text-slate-500 block">Store Credit</span>
-                          <span className="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">
+                          <span className="font-serif text-lg font-semibold text-slate-900 tabular-nums mt-0.5 block">
                             {formatPrice(selectedCustomerDetail.storeCredit || 0, settingsCurrency)}
                           </span>
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Profile Details</span>
+                        <span className="text-xs font-semibold text-slate-700 block">Profile Details</span>
                         <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
                           <div className="px-3.5 py-2.5 flex justify-between gap-4">
                             <span className="text-slate-500">Location</span>
@@ -9973,8 +9973,8 @@ export default function AdminDashboard({
                 <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
                   <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full shadow-2xl animate-scale">
                     <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
-                      <h3 className="font-bold text-slate-900 text-sm">Register Customer Profile</h3>
-                      <button onClick={() => setShowAddCustomer(false)} className="text-slate-400 hover:text-slate-650 cursor-pointer text-xs font-bold">Close</button>
+                      <h3 className="font-serif font-semibold text-slate-900 text-base">Register Customer Profile</h3>
+                      <button onClick={() => setShowAddCustomer(false)} className="text-slate-400 hover:text-slate-650 cursor-pointer text-xs font-semibold">Close</button>
                     </div>
 
                     <form onSubmit={handleAddCustomerSubmit} className="space-y-4 text-xs">
@@ -10088,14 +10088,14 @@ export default function AdminDashboard({
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={handleExportDiscounts}
-                      className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                      className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap"
                       title="Export all discounts to JSON backup file"
                     >
                       <Download className="h-3.5 w-3.5 text-slate-500" /> Export Backup
                     </button>
 
                     <label
-                      className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs cursor-pointer"
+                      className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap"
                       title="Import discounts from JSON backup"
                     >
                       <Upload className="h-3.5 w-3.5 text-slate-500" /> Import Backup
@@ -10109,9 +10109,9 @@ export default function AdminDashboard({
 
                     <button
                       onClick={() => setShowDiscountTypeSelector(true)}
-                      className="bg-slate-900 hover:bg-slate-850 text-white font-bold text-xs p-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      className="bg-slate-900 hover:bg-slate-850 text-white font-semibold text-xs py-2 px-4 rounded-lg flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap"
                     >
-                      <Plus className="h-4 w-4" /> Create Discount
+                      <Plus className="h-3.5 w-3.5" /> Create Discount
                     </button>
                   </div>
                 </div>
@@ -10121,8 +10121,8 @@ export default function AdminDashboard({
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="bg-slate-50/75 border-b border-slate-200 text-[10px] text-slate-450 font-bold uppercase tracking-widest">
-                          <th className="p-4">Promo code</th>
+                        <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 font-semibold">
+                          <th className="p-4">Promo Code</th>
                           <th className="p-4">Status</th>
                           <th className="p-4">Eligibility</th>
                           <th className="p-4">Discount Type</th>
@@ -10149,37 +10149,37 @@ export default function AdminDashboard({
                                       setSelectedDiscountType(disc.type);
                                       setIsDiscountEditorOpen(true);
                                     }}
-                                    className="font-mono font-black text-slate-900 text-xs tracking-wider uppercase bg-slate-100 hover:bg-slate-200 border rounded border-dashed px-2.5 py-1.5 border-slate-300 transition text-left cursor-pointer"
+                                    className="font-mono font-semibold text-slate-900 text-xs tracking-wide uppercase bg-slate-100 hover:bg-slate-200 border rounded border-dashed px-2.5 py-1.5 border-slate-300 transition text-left cursor-pointer"
                                   >
                                     {disc.title}
                                   </button>
                                 </td>
                                 <td className="p-4">
-                                  <span className={`inline-block py-0.5 px-2 rounded-full font-black text-[9px] uppercase tracking-wide border ${
+                                  <span className={`inline-block py-0.5 px-2.5 rounded-full font-semibold text-[11px] border ${
                                     disc.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-150' : 'bg-rose-50 text-rose-700 border-rose-150'
                                   }`}>
                                     {disc.status}
                                   </span>
                                 </td>
-                                <td className="p-4 font-bold text-slate-700">{disc.eligibility}</td>
-                                <td className="p-4 text-indigo-650 font-bold">{disc.type}</td>
+                                <td className="p-4 font-medium text-slate-700">{disc.eligibility}</td>
+                                <td className="p-4 text-indigo-650 font-semibold">{disc.type}</td>
                                 <td className="p-4 text-center">
                                   <div className="flex justify-center gap-1">
                                     {disc.combineWithProductDiscounts && (
-                                      <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[9px] font-black" title="Combines with product discounts">PROD</span>
+                                      <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-mono font-semibold" title="Combines with product discounts">PROD</span>
                                     )}
                                     {disc.combineWithOrderDiscounts && (
-                                      <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[9px] font-black" title="Combines with order discounts">ORDER</span>
+                                      <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-mono font-semibold" title="Combines with order discounts">ORDER</span>
                                     )}
                                     {disc.combineWithShippingDiscounts && (
-                                      <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[9px] font-black" title="Combines with shipping discounts">SHIP</span>
+                                      <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-mono font-semibold" title="Combines with shipping discounts">SHIP</span>
                                     )}
                                     {!hasCombos && (
                                       <span className="text-slate-400 text-xs">—</span>
                                     )}
                                   </div>
                                 </td>
-                                <td className="p-4 text-center font-extrabold text-slate-800">{disc.used || 0}</td>
+                                <td className="p-4 text-center font-mono tabular-nums font-semibold text-slate-800">{disc.used || 0}</td>
                                 <td className="p-4 text-slate-500 max-w-xs truncate" title={disc.details}>{disc.details}</td>
                                 <td className="p-4 text-center text-xs space-x-1.5 whitespace-nowrap">
                                   <button
@@ -10188,21 +10188,21 @@ export default function AdminDashboard({
                                       setSelectedDiscountType(disc.type);
                                       setIsDiscountEditorOpen(true);
                                     }}
-                                    className="text-indigo-600 hover:text-indigo-850 font-extrabold cursor-pointer"
+                                    className="text-indigo-600 hover:text-indigo-850 font-semibold cursor-pointer"
                                   >
                                     Edit
                                   </button>
                                   <span className="text-slate-300">|</span>
                                   <button
                                     onClick={() => handleToggleDiscountStatus(disc.id)}
-                                    className="text-slate-600 hover:text-slate-800 font-extrabold cursor-pointer"
+                                    className="text-slate-600 hover:text-slate-800 font-semibold cursor-pointer"
                                   >
                                     {disc.status === 'Active' ? 'Disable' : 'Enable'}
                                   </button>
                                   <span className="text-slate-300">|</span>
                                   <button
                                     onClick={() => handleDeleteDiscount(disc.id)}
-                                    className="text-red-500 hover:text-red-700 font-extrabold cursor-pointer"
+                                    className="text-red-500 hover:text-red-700 font-semibold cursor-pointer"
                                   >
                                     Delete
                                   </button>
@@ -10225,7 +10225,7 @@ export default function AdminDashboard({
                   
                   {/* Modal Header */}
                   <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
-                    <h3 className="font-extrabold text-slate-900 text-sm">Select discount type</h3>
+                    <h3 className="font-serif font-semibold text-slate-900 text-base">Select Discount Type</h3>
                     <button 
                       onClick={() => setShowDiscountTypeSelector(false)} 
                       className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 transition cursor-pointer"
@@ -10387,19 +10387,19 @@ export default function AdminDashboard({
                   <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
                     <div className="p-4">
                       <span className="text-[11px] font-medium text-slate-500 block">Total Journal Posts</span>
-                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalPosts}</span>
+                      <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">{totalPosts}</span>
                     </div>
                     <div className="p-4">
                       <span className="text-[11px] font-medium text-slate-500 block">Published Live</span>
-                      <span className="text-xl font-bold text-emerald-700 tabular-nums mt-1 block">{activePosts}</span>
+                      <span className="font-serif text-2xl font-semibold text-emerald-700 tabular-nums mt-1 block">{activePosts}</span>
                     </div>
                     <div className="p-4">
                       <span className="text-[11px] font-medium text-slate-500 block">Drafts</span>
-                      <span className="text-xl font-bold text-slate-700 tabular-nums mt-1 block">{draftPosts}</span>
+                      <span className="font-serif text-2xl font-semibold text-slate-700 tabular-nums mt-1 block">{draftPosts}</span>
                     </div>
                     <div className="p-4">
                       <span className="text-[11px] font-medium text-slate-500 block">Archive Word Count</span>
-                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">
+                      <span className="font-serif text-2xl font-semibold text-slate-900 tabular-nums mt-1 block">
                         {totalWords.toLocaleString()}
                       </span>
                     </div>
@@ -10578,7 +10578,7 @@ export default function AdminDashboard({
                                       {blog.status || 'Active'}
                                     </span>
                                   </div>
-                                  <h4 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-2 leading-snug">
+                                  <h4 className="font-serif text-base font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-2 leading-snug">
                                     {blog.title || 'Untitled Post'}
                                   </h4>
                                   {blog.excerpt && (
@@ -10678,7 +10678,7 @@ export default function AdminDashboard({
                                         className="w-16 h-11 object-cover rounded-lg border border-slate-200 shrink-0 bg-slate-100"
                                       />
                                       <div className="min-w-0">
-                                        <h4 className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors truncate max-w-xs">
+                                        <h4 className="font-serif text-[13.5px] font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors truncate max-w-xs">
                                           {blog.title || 'Untitled Post'}
                                         </h4>
                                         {blog.excerpt && (
@@ -10851,7 +10851,7 @@ export default function AdminDashboard({
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                     <FileEdit className="h-4 w-4 text-slate-600" />
                     <span>›</span>
-                    <span className="text-slate-900 font-bold text-sm">
+                    <span className="font-serif text-slate-900 font-semibold text-base">
                       {isEdit ? 'Edit blog post' : 'Add blog post'}
                     </span>
                   </div>
@@ -10883,7 +10883,7 @@ export default function AdminDashboard({
                               localStorage.setItem('ps_blog_preview_draft', JSON.stringify({ slug: previewSlug, post: previewPost, ts: Date.now() }));
                             } catch (_) {}
                           }}
-                          className="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 shadow-xs hover:bg-indigo-100 transition cursor-pointer"
+                          className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 shadow-xs hover:bg-indigo-100 transition cursor-pointer whitespace-nowrap"
                           title="Preview Blog Post in New Tab"
                         >
                           <Eye className="h-3.5 w-3.5" /> Preview Post
@@ -10893,7 +10893,7 @@ export default function AdminDashboard({
                     <button
                       type="button"
                       onClick={() => { setShowAddBlog(false); setSelectedBlog(null); setBlogFormError(null); }}
-                      className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white shadow-xs hover:bg-slate-50 transition cursor-pointer"
+                      className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white shadow-xs hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" /> Back to blog posts
                     </button>
@@ -10990,9 +10990,9 @@ export default function AdminDashboard({
                       
                       <div className="space-y-3.5 border-t border-slate-100 pt-3">
                         <div>
-                          <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">URL Route Handle (Slug)</label>
+                          <label className="block text-slate-600 font-semibold text-xs mb-1">URL Route Handle (Slug)</label>
                           <div className="relative">
-                            <span className="absolute left-2.5 top-2 text-[11px] text-slate-400 font-medium select-none">/blogs/</span>
+                            <span className="absolute left-2.5 top-2 text-[11px] text-slate-400 font-mono font-medium select-none">/blogs/</span>
                             <input
                               type="text"
                               required
@@ -11119,24 +11119,24 @@ export default function AdminDashboard({
                           />
                           <button
                             type="button"
-                            className="bg-white border border-slate-200 text-slate-700 text-[10px] font-bold px-4 py-1.5 rounded-lg shadow-2xs hover:bg-slate-50 transition cursor-pointer"
+                            className="bg-white border border-slate-200 text-slate-700 text-xs font-semibold px-4 py-1.5 rounded-lg shadow-2xs hover:bg-slate-50 transition cursor-pointer"
                           >
                             Add image
                           </button>
-                          <span className="text-[10px] text-slate-400 font-medium">
+                          <span className="text-[11px] text-slate-400 font-medium">
                             or drop an image to upload
                           </span>
                         </div>
                       )}
 
                       <div>
-                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Or Image URL</label>
+                        <label className="block text-slate-600 font-semibold text-xs mb-1">Or Image URL</label>
                         <input
                           type="url"
                           placeholder="https://images.unsplash.com/..."
                           value={imageValue}
                           onChange={(e) => setImageValue(e.target.value)}
-                          className="w-full text-[11px] font-medium border border-slate-200 p-2 rounded-lg bg-slate-50 focus:outline-none focus:ring-1 focus:ring-slate-400"
+                          className="w-full text-[11px] font-mono border border-slate-200 p-2 rounded-lg bg-slate-50 focus:outline-none focus:ring-1 focus:ring-slate-400"
                         />
                       </div>
                     </div>
@@ -11146,7 +11146,7 @@ export default function AdminDashboard({
                       <label className="block text-slate-700 font-semibold text-xs pb-1.5 border-b border-slate-100">Organization</label>
                       
                       <div>
-                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Author</label>
+                        <label className="block text-slate-600 font-semibold text-xs mb-1">Author</label>
                         <input
                           type="text"
                           placeholder="e.g., Jade Tailor"
@@ -11157,7 +11157,7 @@ export default function AdminDashboard({
                       </div>
 
                       <div>
-                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Category</label>
+                        <label className="block text-slate-600 font-semibold text-xs mb-1">Category</label>
                         <select
                           value={categoryValue}
                           onChange={(e) => setCategoryValue(e.target.value)}
@@ -11179,7 +11179,7 @@ export default function AdminDashboard({
                       </div>
 
                       <div>
-                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Read Time</label>
+                        <label className="block text-slate-600 font-semibold text-xs mb-1">Read Time</label>
                         <input
                           type="text"
                           placeholder="e.g., 4 min read"
@@ -11196,7 +11196,7 @@ export default function AdminDashboard({
                       </div>
 
                       <div>
-                        <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Tags</label>
+                        <label className="block text-slate-600 font-semibold text-xs mb-1">Tags</label>
                         <input
                           type="text"
                           placeholder="e.g. Tailoring, Organic Cotton, Outerwear"
@@ -11229,13 +11229,13 @@ export default function AdminDashboard({
                     <button
                       type="button"
                       onClick={() => { setShowAddBlog(false); setSelectedBlog(null); setBlogFormError(null); }}
-                      className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-2 px-5 rounded-lg cursor-pointer text-xs transition shadow-2xs"
+                      className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-5 rounded-lg cursor-pointer text-xs transition shadow-2xs whitespace-nowrap"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="bg-slate-900 hover:bg-slate-850 text-white font-bold py-2 px-6 rounded-lg cursor-pointer text-xs shadow-sm transition"
+                      className="bg-slate-900 hover:bg-slate-850 text-white font-semibold py-2 px-6 rounded-lg cursor-pointer text-xs shadow-sm transition whitespace-nowrap"
                     >
                       Save
                     </button>
@@ -11256,8 +11256,8 @@ export default function AdminDashboard({
         {/* Header controls select */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white border border-slate-200 p-5 rounded-2xl shadow-xs">
           <div>
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Header & Footer Global Settings</h3>
-            <p className="text-slate-400 text-[10px] font-medium mt-0.5">Configure your brand logos, subtext descriptions, and the header navigation menu.</p>
+            <h3 className="font-serif text-lg font-semibold text-slate-900">Header & Footer Global Settings</h3>
+            <p className="text-slate-500 text-xs mt-0.5">Configure your brand logos, subtext descriptions, and the header navigation menu.</p>
           </div>
           <button
             onClick={() => {
@@ -11267,7 +11267,7 @@ export default function AdminDashboard({
                 setTimeout(() => setLayoutSavedToast(false), 4000);
               }
             }}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-md shadow-indigo-150 transition-all flex items-center gap-2 cursor-pointer shrink-0"
+            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-md shadow-indigo-150 transition-all flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <Save className="h-4 w-4" />
             <span>Save Header & Footer</span>
@@ -11279,8 +11279,8 @@ export default function AdminDashboard({
           <div className="bg-emerald-50 border border-emerald-250 p-4 rounded-xl flex items-center gap-3 text-emerald-800 animate-fade-in select-none">
             <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
             <div>
-              <span className="font-bold block text-xs">Settings updated successfully!</span>
-              <span className="text-[10px] font-medium text-emerald-650">Your custom headers, footers, logo graphics, and navigation structure are now live across the storefront.</span>
+              <span className="font-semibold block text-xs">Settings updated successfully!</span>
+              <span className="text-[11px] font-medium text-emerald-650">Your custom headers, footers, logo graphics, and navigation structure are now live across the storefront.</span>
             </div>
           </div>
         )}
@@ -11296,12 +11296,12 @@ export default function AdminDashboard({
                 <div className="p-1.5 bg-indigo-50 text-indigo-650 rounded-lg">
                   <Layout className="h-4 w-4" />
                 </div>
-                <span className="font-extrabold text-slate-900 uppercase tracking-wider text-xs">Header Brand Identity</span>
+                <h4 className="font-serif font-semibold text-slate-900 text-base">Header Brand Identity</h4>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Logo Text</label>
+                  <label className="block text-slate-600 font-semibold text-xs mb-1.5">Logo Text</label>
                   <input
                     type="text"
                     value={localLayoutSettings.headerLogoText}
@@ -11312,7 +11312,7 @@ export default function AdminDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Logo Subtext</label>
+                  <label className="block text-slate-600 font-semibold text-xs mb-1.5">Logo Subtext</label>
                   <input
                     type="text"
                     value={localLayoutSettings.headerLogoSubtext}
@@ -11324,7 +11324,7 @@ export default function AdminDashboard({
               </div>
 
               <div>
-                <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1.5">Custom Header Logo Image</label>
+                <label className="block text-slate-600 font-semibold text-xs mb-1.5">Custom Header Logo Image</label>
                 <div className="flex items-center gap-4">
                   {localLayoutSettings.headerLogoImage ? (
                     <div className="relative group shrink-0 border border-slate-150 p-2 rounded-xl bg-slate-50">
@@ -11362,11 +11362,11 @@ export default function AdminDashboard({
                     <button
                       type="button"
                       onClick={() => document.getElementById('header-logo-upload')?.click()}
-                      className="bg-white border border-slate-200 text-slate-700 text-[10px] font-black uppercase tracking-wider px-4 py-2 rounded-lg shadow-2xs hover:bg-slate-50 transition cursor-pointer"
+                      className="bg-white border border-slate-200 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg shadow-2xs hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
                     >
                       Upload Custom Logo
                     </button>
-                    <p className="text-[9px] text-slate-400 mt-1">Accepts PNG, JPG, or SVG. Maximum resolution: 320x80px. Background transparency recommended.</p>
+                    <p className="text-[11px] text-slate-400 mt-1">Accepts PNG, JPG, or SVG. Maximum resolution: 320x80px. Background transparency recommended.</p>
                   </div>
                 </div>
               </div>
@@ -11378,12 +11378,12 @@ export default function AdminDashboard({
                 <div className="p-1.5 bg-indigo-50 text-indigo-650 rounded-lg">
                   <Layout className="h-4 w-4" />
                 </div>
-                <span className="font-extrabold text-slate-900 uppercase tracking-wider text-xs">Footer Brand Identity</span>
+                <h4 className="font-serif font-semibold text-slate-900 text-base">Footer Brand Identity</h4>
               </div>
 
               <div className="grid grid-cols-1 gap-4">
                 <div>
-                  <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Footer Text Title</label>
+                  <label className="block text-slate-600 font-semibold text-xs mb-1.5">Footer Text Title</label>
                   <input
                     type="text"
                     value={localLayoutSettings.footerLogoText}
@@ -11394,7 +11394,7 @@ export default function AdminDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Footer Brand Description</label>
+                  <label className="block text-slate-600 font-semibold text-xs mb-1.5">Footer Brand Description</label>
                   <textarea
                     value={localLayoutSettings.footerLogoDescription}
                     onChange={(e) => setLocalLayoutSettings({ ...localLayoutSettings, footerLogoDescription: e.target.value })}
@@ -11406,7 +11406,7 @@ export default function AdminDashboard({
               </div>
 
               <div>
-                <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1.5">Custom Footer Logo Image</label>
+                <label className="block text-slate-600 font-semibold text-xs mb-1.5">Custom Footer Logo Image</label>
                 <div className="flex items-center gap-4">
                   {localLayoutSettings.footerLogoImage ? (
                     <div className="relative group shrink-0 border border-slate-150 p-2 rounded-xl bg-slate-50">
@@ -11444,11 +11444,11 @@ export default function AdminDashboard({
                     <button
                       type="button"
                       onClick={() => document.getElementById('footer-logo-upload')?.click()}
-                      className="bg-white border border-slate-200 text-slate-700 text-[10px] font-black uppercase tracking-wider px-4 py-2 rounded-lg shadow-2xs hover:bg-slate-50 transition cursor-pointer"
+                      className="bg-white border border-slate-200 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg shadow-2xs hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
                     >
                       Upload Footer Logo
                     </button>
-                    <p className="text-[9px] text-slate-400 mt-1">Accepts PNG, JPG, or SVG. Visible in the bottom-left column of the footer layout.</p>
+                    <p className="text-[11px] text-slate-400 mt-1">Accepts PNG, JPG, or SVG. Visible in the bottom-left column of the footer layout.</p>
                   </div>
                 </div>
               </div>
@@ -11461,23 +11461,23 @@ export default function AdminDashboard({
                   <div className="p-1.5 bg-orange-50 text-orange-600 rounded-lg">
                     <Mail className="h-4 w-4" />
                   </div>
-                  <span className="font-extrabold text-slate-900 uppercase tracking-wider text-xs">Klaviyo Marketing Integration</span>
+                  <h4 className="font-serif font-semibold text-slate-900 text-base">Klaviyo Marketing Integration</h4>
                 </div>
                 {localLayoutSettings.klaviyoPublicKey ? (
-                  <span className="text-[8px] font-black uppercase bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-150 flex items-center gap-1">
-                    <span className="h-1 w-1 bg-emerald-500 rounded-full animate-ping" />
+                  <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-150 flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 bg-emerald-500 rounded-full" />
                     Connected
                   </span>
                 ) : (
-                  <span className="text-[8px] font-black uppercase bg-slate-100 text-slate-400 px-2 py-0.5 rounded border border-slate-150">
+                  <span className="text-[11px] font-semibold bg-slate-100 text-slate-500 px-2.5 py-0.5 rounded-full border border-slate-150">
                     Not Configured
                   </span>
                 )}
               </div>
 
-              <p className="text-[10px] text-slate-500 font-semibold leading-relaxed">
+              <p className="text-xs text-slate-500 font-medium leading-relaxed">
                 Unlock automated ecommerce marketing flows. Connecting your Klaviyo Site ID (Public API Key) automatically tracks: 
-                <span className="block mt-1 font-mono text-[9px] text-indigo-600 leading-normal">
+                <span className="block mt-1.5 font-mono text-[11px] text-indigo-600 leading-normal">
                   • Active on Site (Visitor Page View)<br />
                   • Viewed Product (Catalog Detail Click)<br />
                   • Added to Cart (Shopping cart logs)<br />
@@ -11488,16 +11488,16 @@ export default function AdminDashboard({
               </p>
 
               <div>
-                <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Klaviyo Site ID / Public API Key</label>
+                <label className="block text-slate-600 font-semibold text-xs mb-1.5">Klaviyo Site ID / Public API Key</label>
                 <input
                   type="text"
                   value={localLayoutSettings.klaviyoPublicKey || ''}
                   onChange={(e) => setLocalLayoutSettings({ ...localLayoutSettings, klaviyoPublicKey: e.target.value })}
-                  className="w-full text-xs font-semibold border border-slate-200 p-2.5 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full text-xs font-mono font-semibold border border-slate-200 p-2.5 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-orange-500"
                   placeholder="e.g. AB12CD"
                 />
-                <p className="text-[8.5px] text-slate-400 mt-1.5">
-                  Your 6-to-8 character public API key. Find this in your <a href="https://www.klaviyo.com/app/settings/api-keys" target="_blank" rel="noreferrer" className="text-orange-600 hover:underline font-bold">Klaviyo Account Settings</a>.
+                <p className="text-[11px] text-slate-400 mt-1.5">
+                  Your 6-to-8 character public API key. Find this in your <a href="https://www.klaviyo.com/app/settings/api-keys" target="_blank" rel="noreferrer" className="text-orange-600 hover:underline font-semibold">Klaviyo Account Settings</a>.
                 </p>
               </div>
             </div>
@@ -11515,9 +11515,9 @@ export default function AdminDashboard({
                     <Globe className="h-4 w-4" />
                   </div>
                   <div>
-                    <span className="font-extrabold text-slate-900 uppercase tracking-wider text-xs block">Header Menu</span>
-                    <span className="text-[9px] text-emerald-600 font-bold flex items-center gap-1 mt-0.5">
-                      <span className="h-1.5 w-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                    <h4 className="font-serif font-semibold text-slate-900 text-base block">Header Menu</h4>
+                    <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1.5 mt-0.5">
+                      <span className="h-1.5 w-1.5 bg-emerald-500 rounded-full" />
                       Live on Storefront Header
                     </span>
                   </div>
@@ -11532,10 +11532,10 @@ export default function AdminDashboard({
                       setNewMenuItemTarget('frontend-shop');
                       setIsAddingMenuItem(true);
                     }}
-                    className="px-2.5 py-1 text-indigo-600 hover:text-indigo-700 font-extrabold text-[10px] uppercase tracking-wider border border-indigo-200 bg-indigo-50 hover:bg-indigo-100/75 rounded-lg flex items-center gap-1 transition-all cursor-pointer"
+                    className="px-3 py-1.5 text-indigo-600 hover:text-indigo-700 font-semibold text-xs border border-indigo-200 bg-indigo-50 hover:bg-indigo-100/75 rounded-lg flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="h-3 w-3" />
-                    <span>Add link</span>
+                    <span>Add Link</span>
                   </button>
                 )}
               </div>
@@ -11543,10 +11543,10 @@ export default function AdminDashboard({
               {/* Quick Preset Menu Selector */}
               <div className="bg-slate-50/70 border border-slate-200 p-3 rounded-xl flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-slate-700 font-extrabold text-[10px] uppercase tracking-wider">
+                  <label className="block text-slate-700 font-semibold text-xs">
                     Select Header Menu Preset
                   </label>
-                  <span className="text-[9px] text-indigo-600 font-bold">Quick Switch</span>
+                  <span className="text-[11px] text-indigo-600 font-semibold">Quick Switch</span>
                 </div>
                 <select
                   defaultValue=""
@@ -11598,7 +11598,7 @@ export default function AdminDashboard({
                       if (onUpdateLayoutSettings) onUpdateLayoutSettings(updated);
                     }
                   }}
-                  className="w-full text-xs font-bold border border-slate-250 p-2 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                  className="w-full text-xs font-semibold border border-slate-250 p-2 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
                 >
                   <option value="">Apply Menu Preset Structure...</option>
                   <option value="main">Main Store Menu (Home, Shop, Work With Me, Services, Packages, Journal)</option>
@@ -11611,10 +11611,10 @@ export default function AdminDashboard({
               {/* Add link panel */}
               {isAddingMenuItem && (
                 <div className="bg-slate-50/75 border border-slate-200 rounded-xl p-3.5 space-y-3.5 select-none text-left animate-slide-in-right">
-                  <span className="font-extrabold text-[10px] text-indigo-750 uppercase tracking-wider block">Add Navigation Link</span>
+                  <span className="font-semibold text-xs text-indigo-750 block">Add Navigation Link</span>
                   
                   <div>
-                    <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Link Title / Label</label>
+                    <label className="block text-slate-600 font-semibold text-xs mb-1">Link Title / Label</label>
                     <input
                       type="text"
                       required
@@ -11626,7 +11626,7 @@ export default function AdminDashboard({
                   </div>
 
                   <div>
-                    <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Target Action Type</label>
+                    <label className="block text-slate-600 font-semibold text-xs mb-1">Target Action Type</label>
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
                         <input
@@ -11653,7 +11653,7 @@ export default function AdminDashboard({
 
                   {newMenuItemType === 'tab' ? (
                     <div>
-                      <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Internal Navigation Destination</label>
+                      <label className="block text-slate-600 font-semibold text-xs mb-1">Internal Navigation Destination</label>
                       <select
                         value={newMenuItemTarget}
                         onChange={(e) => setNewMenuItemTarget(e.target.value)}
@@ -11696,7 +11696,7 @@ export default function AdminDashboard({
                     </div>
                   ) : (
                     <div>
-                      <label className="block text-slate-500 font-bold text-[9px] uppercase tracking-wider mb-1">Destination URL Link</label>
+                      <label className="block text-slate-600 font-semibold text-xs mb-1">Destination URL Link</label>
                       <div className="relative">
                         <input
                           type="url"
@@ -11704,7 +11704,7 @@ export default function AdminDashboard({
                           value={newMenuItemUrl}
                           onChange={(e) => setNewMenuItemUrl(e.target.value)}
                           placeholder="https://example.com"
-                          className="w-full text-xs font-semibold border border-slate-250 p-2 pl-7 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          className="w-full text-xs font-mono font-semibold border border-slate-250 p-2 pl-7 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
                         />
                         <Link className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       </div>
@@ -11715,14 +11715,14 @@ export default function AdminDashboard({
                     <button
                       type="button"
                       onClick={() => setIsAddingMenuItem(false)}
-                      className="px-3 py-1.5 text-slate-500 hover:text-slate-800 font-bold text-[10px] uppercase border border-slate-200 bg-white hover:bg-slate-50 rounded-lg transition"
+                      className="px-3 py-1.5 text-slate-600 hover:text-slate-800 font-semibold text-xs border border-slate-200 bg-white hover:bg-slate-50 rounded-lg transition whitespace-nowrap"
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
                       onClick={addMenuItem}
-                      className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] uppercase rounded-lg shadow-sm transition"
+                      className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm transition whitespace-nowrap"
                     >
                       Add Link
                     </button>
@@ -11845,18 +11845,18 @@ export default function AdminDashboard({
               <Terminal className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400">Centrally Unified in Dev Mode</span>
-                <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Google Pay · PhonePe · UPI 8894030663 Active</span>
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                <span className="text-[11px] font-semibold text-indigo-300">Centrally Unified in Dev Mode</span>
+                <span className="text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Google Pay · PhonePe · UPI 8894030663 Active</span>
               </div>
-              <h3 className="text-sm font-bold text-white">Payment, Recipient Phone (8894030663), Keys & Custom Scripts Managed in Dev Mode</h3>
+              <h3 className="font-serif text-lg font-semibold text-white">Payment, Recipient Phone (8894030663), Keys & Custom Scripts Managed in Dev Mode</h3>
               <p className="text-xs text-slate-300 mt-0.5">UPI Phone (8894030663), Google Pay / PhonePe, Cloudinary, Database, SMTP, Custom CSS & JS are configured directly in Developer Mode.</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setActiveTab('development')}
-            className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all flex items-center gap-2 shrink-0 cursor-pointer"
+            className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <span>Go to Dev Setting</span>
             <ArrowRight className="w-4 h-4" />
@@ -11866,20 +11866,20 @@ export default function AdminDashboard({
         {/* Settings Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <span className="p-2 bg-[#e8ecf8] text-[#05164e] rounded-xl border border-[#c5d0f1]">
                 <Settings className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="text-xl font-black text-slate-900">Store Settings & Localization</h2>
-                <p className="text-xs text-slate-500 font-medium">Configure active currency for all products, regional defaults, and store profile</p>
+                <h2 className="font-serif text-2xl font-semibold text-slate-900">Store Settings & Localization</h2>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">Configure active currency for all products, regional defaults, and store profile</p>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             {settingsSavedToast && (
-              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5 animate-fadeIn">
+              <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5 animate-fadeIn">
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Settings Saved!</span>
               </span>
@@ -11917,7 +11917,7 @@ export default function AdminDashboard({
                 setSettingsSavedToast(true);
                 setTimeout(() => setSettingsSavedToast(false), 3000);
               }}
-              className="px-5 py-2.5 bg-[#05164e] hover:bg-[#092275] text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="px-5 py-2.5 bg-[#05164e] hover:bg-[#092275] text-white font-semibold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
             >
               <Save className="h-4 w-4" />
               <span>Save Settings</span>
@@ -11933,9 +11933,9 @@ export default function AdminDashboard({
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
               <div className="border-b border-slate-100 pb-3 flex justify-between items-center">
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <h3 className="font-serif text-lg font-semibold text-slate-900 flex items-center gap-2">
                     <span>Currency for Website Products</span>
-                    <span className="text-[10px] bg-[#e8ecf8] text-[#05164e] font-bold px-2 py-0.5 rounded-full border border-[#c5d0f1]">
+                    <span className="font-sans text-[11px] bg-[#e8ecf8] text-[#05164e] font-semibold px-2.5 py-0.5 rounded-full border border-[#c5d0f1]">
                       Live Store Currency
                     </span>
                   </h3>
@@ -11972,15 +11972,15 @@ export default function AdminDashboard({
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xl">{curr.flag}</span>
-                        <span className={`text-xs font-black font-mono px-2 py-0.5 rounded-md ${
+                        <span className={`text-xs font-semibold font-mono tabular-nums px-2 py-0.5 rounded-md ${
                           isSelected ? 'bg-[#05164e] text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
                           {curr.symbol} {curr.code}
                         </span>
                       </div>
                       <div className="mt-2">
-                        <div className="text-xs font-bold text-slate-900">{curr.name}</div>
-                        <div className="text-[10px] text-slate-500 font-medium">
+                        <div className="text-xs font-semibold text-slate-900">{curr.name}</div>
+                        <div className="text-[11px] text-slate-500 font-medium">
                           {curr.code === 'INR' ? 'Primary India Currency' : `Symbol: ${curr.symbol}`}
                         </div>
                       </div>
@@ -11997,19 +11997,19 @@ export default function AdminDashboard({
               {/* Live Preview Box */}
               <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Live Price Preview on Storefront</span>
-                  <p className="text-xs text-slate-600 font-medium mt-0.5">How product prices are formatted for customers:</p>
+                  <span className="text-xs font-semibold text-slate-600 block">Live Price Preview on Storefront</span>
+                  <p className="text-xs text-slate-500 mt-0.5">How product prices are formatted for customers:</p>
                 </div>
                 <div className="flex items-center gap-3 bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-3xs">
                   <div className="text-right">
-                    <span className="text-sm font-black text-slate-900 font-mono">
+                    <span className="text-sm font-semibold text-slate-900 font-mono tabular-nums">
                       {formatPrice(1499.00, settingsCurrency)}
                     </span>
-                    <span className="text-[10px] text-slate-400 line-through font-mono block">
+                    <span className="text-[11px] text-slate-400 line-through font-mono tabular-nums block">
                       {formatPrice(1999.00, settingsCurrency)}
                     </span>
                   </div>
-                  <span className="text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200">
+                  <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200">
                     Active
                   </span>
                 </div>
@@ -12019,7 +12019,7 @@ export default function AdminDashboard({
             {/* Card 2: Regional Country & Timezone (India Defaults) */}
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
               <div className="border-b border-slate-100 pb-3">
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                <h3 className="font-serif text-lg font-semibold text-slate-900">
                   Regional Operations (India Operations)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">Primary headquarters, shipping jurisdiction and tax compliance region.</p>
@@ -12027,7 +12027,7 @@ export default function AdminDashboard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                     Store Country / Region
                   </label>
                   <select
@@ -12047,7 +12047,7 @@ export default function AdminDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                     Store Timezone
                   </label>
                   <select
@@ -12066,7 +12066,7 @@ export default function AdminDashboard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                     Free Pan-India Shipping Threshold
                   </label>
                   <div className="relative">
@@ -12074,17 +12074,17 @@ export default function AdminDashboard({
                       type="number"
                       value={settingsShippingThreshold}
                       onChange={(e) => setSettingsShippingThreshold(Number(e.target.value) || 0)}
-                      className="w-full text-xs font-bold p-2.5 pl-8 border border-slate-250 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e] text-slate-800"
+                      className="w-full text-xs font-mono font-semibold p-2.5 pl-8 border border-slate-250 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e] text-slate-800"
                     />
-                    <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400 font-mono">
+                    <span className="absolute left-3 top-2.5 text-xs font-semibold text-slate-400 font-mono">
                       {SUPPORTED_CURRENCIES.find(c => c.code === settingsCurrency)?.symbol || '₹'}
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 block">Free delivery applied when cart exceeds this amount.</span>
+                  <span className="text-[11px] text-slate-400 mt-1 block">Free delivery applied when cart exceeds this amount.</span>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                     Customer Care Contact Phone
                   </label>
                   <input
@@ -12092,9 +12092,9 @@ export default function AdminDashboard({
                     value={settingsPhone}
                     onChange={(e) => setSettingsPhone(e.target.value)}
                     placeholder="+91 98200 12345"
-                    className="w-full text-xs font-bold p-2.5 border border-slate-250 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e] text-slate-800"
+                    className="w-full text-xs font-mono font-semibold p-2.5 border border-slate-250 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e] text-slate-800"
                   />
-                  <span className="text-[10px] text-slate-400 mt-1 block">Official support line displayed in footer and invoices.</span>
+                  <span className="text-[11px] text-slate-400 mt-1 block">Official support line displayed in footer and invoices.</span>
                 </div>
               </div>
 
@@ -12103,7 +12103,7 @@ export default function AdminDashboard({
             {/* Card 3: Business Information & Atelier Headquarters */}
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
               <div className="border-b border-slate-100 pb-3">
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                <h3 className="font-serif text-lg font-semibold text-slate-900">
                   Store Business Details (India)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">Details printed on customer invoices, packing slips, and GST receipts.</p>
@@ -12111,7 +12111,7 @@ export default function AdminDashboard({
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                     Legal Business Entity
                   </label>
                   <input
@@ -12119,12 +12119,12 @@ export default function AdminDashboard({
                     value={settingsStoreName}
                     onChange={(e) => setSettingsStoreName(e.target.value)}
                     placeholder="Atelier Studio India Pvt Ltd"
-                    className="w-full text-xs font-bold p-2.5 border border-slate-250 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e] text-slate-800"
+                    className="w-full text-xs font-semibold p-2.5 border border-slate-250 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e] text-slate-800"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                     Dispatch Atelier & Warehouse Address
                   </label>
                   <textarea
@@ -12149,7 +12149,7 @@ export default function AdminDashboard({
             {/* Card: Payment Gateways in India */}
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
               <div className="border-b border-slate-100 pb-3">
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                <h3 className="font-serif text-lg font-semibold text-slate-900">
                   Payment Channels (India)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">Available customer checkout payment options.</p>
@@ -12158,45 +12158,45 @@ export default function AdminDashboard({
               <div className="space-y-3 text-xs">
                 <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#05164e] text-white flex items-center justify-center font-black text-xs">
+                    <div className="w-8 h-8 rounded-lg bg-[#05164e] text-white flex items-center justify-center font-mono font-semibold text-[11px]">
                       RZP
                     </div>
                     <div>
-                      <div className="font-bold text-slate-900">Razorpay Secure</div>
-                      <div className="text-[10px] text-slate-400">UPI (GPay, PhonePe, Paytm), RuPay, Cards</div>
+                      <div className="font-semibold text-slate-900">Razorpay Secure</div>
+                      <div className="text-[11px] text-slate-500">UPI (GPay, PhonePe, Paytm), RuPay, Cards</div>
                     </div>
                   </div>
-                  <span className="text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200">
+                  <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200">
                     Active
                   </span>
                 </div>
 
                 <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-black text-xs">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-mono font-semibold text-[11px]">
                       COD
                     </div>
                     <div>
-                      <div className="font-bold text-slate-900">Cash on Delivery</div>
-                      <div className="text-[10px] text-slate-400">Pan-India 19,000+ Pin codes</div>
+                      <div className="font-semibold text-slate-900">Cash on Delivery</div>
+                      <div className="text-[11px] text-slate-500">Pan-India 19,000+ Pin codes</div>
                     </div>
                   </div>
-                  <span className="text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200">
+                  <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200">
                     Active
                   </span>
                 </div>
 
                 <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-700 text-white flex items-center justify-center font-black text-xs">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-700 text-white flex items-center justify-center font-mono font-semibold text-[11px]">
                       SC
                     </div>
                     <div>
-                      <div className="font-bold text-slate-900">Store Credit Balance</div>
-                      <div className="text-[10px] text-slate-400">Instant checkout redemption</div>
+                      <div className="font-semibold text-slate-900">Store Credit Balance</div>
+                      <div className="text-[11px] text-slate-500">Instant checkout redemption</div>
                     </div>
                   </div>
-                  <span className="text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200">
+                  <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200">
                     Active
                   </span>
                 </div>
@@ -12207,7 +12207,7 @@ export default function AdminDashboard({
             <div className="bg-[#05164e] text-white p-6 rounded-2xl shadow-md space-y-4">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="h-6 w-6 text-[#5674d5]" />
-                <h4 className="font-black text-sm uppercase tracking-wider">India Store Active</h4>
+                <h4 className="font-serif font-semibold text-base">India Store Active</h4>
               </div>
               <p className="text-xs text-slate-250 leading-relaxed font-medium">
                 Your store is configured with Indian Rupees (₹) as the primary currency, Razorpay UPI/Card gateway, and pan-India express fulfillment.
@@ -12234,7 +12234,7 @@ export default function AdminDashboard({
                     setSettingsSavedToast(true);
                     setTimeout(() => setSettingsSavedToast(false), 3000);
                   }}
-                  className="w-full py-2 bg-white/10 hover:bg-white/20 text-white text-[11px] font-black uppercase tracking-wider rounded-xl transition cursor-pointer"
+                  className="w-full py-2.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-xl transition cursor-pointer whitespace-nowrap"
                 >
                   Reset to India (₹ INR) Defaults
                 </button>
@@ -12256,11 +12256,11 @@ export default function AdminDashboard({
               <Trash2 className="h-6 w-6" />
             </span>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-black text-slate-900">Recycle Bin</h2>
-                <span className="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1.5 shadow-2xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Neon DB Connected (`recycle_bin` table)
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 className="font-serif text-2xl font-semibold text-slate-900">Recycle Bin</h2>
+                <span className="bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1.5 shadow-2xs">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span>Neon DB Connected (<code className="font-mono">recycle_bin</code>)</span>
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -12274,7 +12274,7 @@ export default function AdminDashboard({
             type="button"
             disabled={recycleBin.length === 0}
             onClick={handleClearAllRb}
-            className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 text-white disabled:text-slate-400 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md shadow-rose-200 disabled:shadow-none flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+            className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 text-white disabled:text-slate-400 font-semibold text-xs rounded-xl transition-all shadow-md shadow-rose-200 disabled:shadow-none flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
             title="Permanently erase all deleted items from Neon DB"
           >
             <Flame className="h-4 w-4" />
@@ -12303,8 +12303,8 @@ export default function AdminDashboard({
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
             >
-              <span className="text-[10px] uppercase font-bold block opacity-75">{stat.label}</span>
-              <span className="text-lg font-black">{stat.count}</span>
+              <span className="text-[11px] font-medium block opacity-75">{stat.label}</span>
+              <span className="font-serif text-xl font-semibold tabular-nums">{stat.count}</span>
             </button>
           ))}
         </div>
@@ -12325,13 +12325,13 @@ export default function AdminDashboard({
           {/* Bulk action buttons when items are selected */}
           {selectedRbIds.length > 0 && (
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
+              <span className="text-xs font-semibold font-mono tabular-nums text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
                 {selectedRbIds.length} selected
               </span>
               <button
                 type="button"
                 onClick={handleBulkRestoreRb}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Restore Selected</span>
@@ -12339,7 +12339,7 @@ export default function AdminDashboard({
               <button
                 type="button"
                 onClick={handleBulkDeleteRb}
-                className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Delete Selected</span>
@@ -12353,13 +12353,13 @@ export default function AdminDashboard({
           {filteredRbItems.length === 0 ? (
             <div className="p-12 text-center text-slate-400 space-y-2">
               <Trash2 className="h-10 w-10 mx-auto text-slate-300 stroke-1" />
-              <p className="text-sm font-bold text-slate-600">Recycle Bin is Empty</p>
+              <p className="font-serif text-base font-semibold text-slate-700">Recycle Bin is Empty</p>
               <p className="text-xs">No deleted items match the selected filter. Any product, page, or link you delete will appear here safely.</p>
             </div>
           ) : (
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold text-[10px] uppercase tracking-wider">
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-[11px]">
                   <th className="p-3 w-10 text-center">
                     <input
                       type="checkbox"
@@ -12401,13 +12401,13 @@ export default function AdminDashboard({
                         />
                       </td>
                       <td className="p-3">
-                        <div className="font-bold text-slate-900 text-xs">{item.title}</div>
+                        <div className="font-serif font-semibold text-slate-900 text-sm">{item.title}</div>
                         {item.subtitle && (
-                          <div className="text-[10px] text-slate-400 font-medium">{item.subtitle}</div>
+                          <div className="text-[11px] text-slate-500 font-medium">{item.subtitle}</div>
                         )}
                       </td>
                       <td className="p-3">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                        <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full capitalize ${
                           item.type === 'product' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
                           item.type === 'collection' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
                           item.type === 'page' ? 'bg-purple-50 text-purple-700 border border-purple-200' :
@@ -12418,10 +12418,10 @@ export default function AdminDashboard({
                           {item.type.replace('_', ' ')}
                         </span>
                       </td>
-                      <td className="p-3 font-mono text-[10px] text-slate-500">
+                      <td className="p-3 font-mono tabular-nums text-[11px] text-slate-500">
                         {item.originalId}
                       </td>
-                      <td className="p-3 text-[11px] text-slate-500">
+                      <td className="p-3 font-mono tabular-nums text-[11px] text-slate-500">
                         {item.deletedAt ? new Date(item.deletedAt).toLocaleString() : 'Recently'}
                       </td>
                       <td className="p-3 text-right whitespace-nowrap">
@@ -12429,7 +12429,7 @@ export default function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => handleRestoreRbItem(item)}
-                            className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] rounded-lg border border-emerald-200 flex items-center gap-1 transition-colors cursor-pointer"
+                            className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] rounded-lg border border-emerald-200 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                             title="Restore item back to dashboard and Neon DB"
                           >
                             <RotateCcw className="h-3 w-3" />
@@ -12438,7 +12438,7 @@ export default function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => handleDeleteRbItem(item.id)}
-                            className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] rounded-lg border border-rose-200 flex items-center gap-1 transition-colors cursor-pointer"
+                            className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-[11px] rounded-lg border border-rose-200 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                             title="Permanently delete from Neon DB"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -12472,11 +12472,11 @@ export default function AdminDashboard({
               <div className="p-5 border-b flex justify-between items-center bg-slate-50">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 bg-teal-50 rounded-lg border border-teal-150">
-                    <Database className="h-5 w-5 text-teal-600 animate-pulse" />
+                    <Database className="h-5 w-5 text-teal-600" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-slate-900 text-sm">Neon Postgres Live Connection Inspector</h3>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Real-time audit of Database details, connection state, and tables.</p>
+                    <h3 className="font-serif font-semibold text-slate-900 text-lg">Neon Postgres Live Connection Inspector</h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Real-time audit of Database details, connection state, and tables.</p>
                   </div>
                 </div>
                 <button 
@@ -12496,7 +12496,7 @@ export default function AdminDashboard({
                   </div>
                 ) : dbDetailsError ? (
                   <div className="p-4 bg-red-50 border border-red-200 rounded-xl space-y-2">
-                    <div className="flex items-center gap-2 text-red-700 font-bold">
+                    <div className="flex items-center gap-2 text-red-700 font-semibold">
                       <AlertTriangle className="h-4 w-4 shrink-0" />
                       <span>Diagnostics Query Failed</span>
                     </div>
@@ -12511,19 +12511,19 @@ export default function AdminDashboard({
                         : 'bg-rose-50/70 border-rose-200 text-rose-950'
                     }`}>
                       <div className="flex items-center gap-3">
-                        <span className={`h-3 w-3 rounded-full ${
-                          dbDetailsData.status === 'connected' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                        <span className={`h-2.5 w-2.5 rounded-full ${
+                          dbDetailsData.status === 'connected' ? 'bg-emerald-500' : 'bg-rose-500'
                         }`} />
                         <div>
-                          <p className="font-black text-xs uppercase tracking-wider">
+                          <p className="font-semibold text-xs">
                             Connection {dbDetailsData.status === 'connected' ? 'Active' : 'Offline'}
                           </p>
-                          <p className="text-[10px] opacity-80 mt-0.5">
-                            Driver State: <span className="font-mono font-bold">{dbDetailsData.readyStateLabel}</span> ({dbDetailsData.readyState})
+                          <p className="text-[11px] opacity-80 mt-0.5">
+                            Driver State: <span className="font-mono font-semibold">{dbDetailsData.readyStateLabel}</span> ({dbDetailsData.readyState})
                           </p>
                         </div>
                       </div>
-                      <span className={`px-2.5 py-1 rounded-full font-black text-[9px] uppercase tracking-wider ${
+                      <span className={`px-2.5 py-1 rounded-full font-semibold text-[11px] capitalize ${
                         dbDetailsData.status === 'connected' 
                           ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' 
                           : 'bg-rose-100 text-rose-800 border border-rose-200'
@@ -12534,19 +12534,19 @@ export default function AdminDashboard({
 
                     {/* General Metadata */}
                     <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2.5">
-                      <h4 className="font-extrabold text-[10px] text-slate-500 uppercase tracking-widest border-b border-slate-200/60 pb-1.5">
+                      <h4 className="font-semibold text-xs text-slate-600 border-b border-slate-200/60 pb-1.5">
                         Cluster & Database Registry
                       </h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <span className="text-slate-400 font-bold block text-[9px] uppercase tracking-wider">Cluster Host</span>
-                          <span className="text-slate-800 font-mono text-[10px] font-semibold break-all select-all">
+                          <span className="text-slate-500 font-semibold block text-[11px]">Cluster Host</span>
+                          <span className="text-slate-800 font-mono text-[11px] font-semibold break-all select-all">
                             {dbDetailsData.uriHost}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold block text-[9px] uppercase tracking-wider">Active Database</span>
-                          <span className="text-slate-800 font-mono text-[11px] font-black tracking-wide select-all">
+                          <span className="text-slate-500 font-semibold block text-[11px]">Active Database</span>
+                          <span className="text-slate-800 font-mono text-xs font-semibold tracking-wide select-all">
                             {dbDetailsData.dbName}
                           </span>
                         </div>
@@ -12555,14 +12555,14 @@ export default function AdminDashboard({
 
                     {/* Collections counts */}
                     <div className="space-y-2">
-                      <h4 className="font-extrabold text-[10px] text-slate-500 uppercase tracking-widest">
+                      <h4 className="font-semibold text-xs text-slate-600">
                         Collections Overview ({dbDetailsData.collections?.length || 0})
                       </h4>
                       {dbDetailsData.collections && dbDetailsData.collections.length > 0 ? (
                         <div className="border border-slate-200 rounded-xl overflow-hidden">
                           <table className="w-full text-left border-collapse">
                             <thead>
-                              <tr className="bg-slate-50 text-[9px] font-black uppercase text-slate-450 border-b border-slate-250 select-none">
+                              <tr className="bg-slate-50 text-[11px] font-semibold text-slate-500 border-b border-slate-250 select-none">
                                 <th className="p-2.5 pl-4">Collection Name</th>
                                 <th className="p-2.5 text-right pr-4">Document Count</th>
                               </tr>
@@ -12570,8 +12570,8 @@ export default function AdminDashboard({
                             <tbody className="divide-y divide-slate-150">
                               {dbDetailsData.collections.map((col: any) => (
                                 <tr key={col.name} className="hover:bg-slate-50/50 transition-colors">
-                                  <td className="p-2.5 pl-4 font-mono font-bold text-slate-700">{col.name}</td>
-                                  <td className="p-2.5 text-right pr-4 font-semibold font-mono text-indigo-650">
+                                  <td className="p-2.5 pl-4 font-mono font-semibold text-slate-700">{col.name}</td>
+                                  <td className="p-2.5 text-right pr-4 font-semibold font-mono tabular-nums text-indigo-650">
                                     {col.count.toLocaleString()}
                                   </td>
                                 </tr>
@@ -12588,12 +12588,12 @@ export default function AdminDashboard({
 
                     {/* Initialized Tables and Models */}
                     <div className="space-y-2">
-                      <h4 className="font-extrabold text-[10px] text-slate-500 uppercase tracking-widest">
+                      <h4 className="font-semibold text-xs text-slate-600">
                         Active Database Tables / Schemas ({dbDetailsData.models?.length || 0})
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
                         {dbDetailsData.models?.map((modelName: string) => (
-                          <span key={modelName} className="bg-slate-100 text-slate-700 font-mono text-[9px] font-bold px-2 py-1 rounded-md border border-slate-200">
+                          <span key={modelName} className="bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200">
                             {modelName}
                           </span>
                         ))}
@@ -12602,8 +12602,8 @@ export default function AdminDashboard({
 
                     {dbDetailsData.error && (
                       <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-1">
-                        <span className="text-amber-800 font-bold block text-[9px] uppercase tracking-wider">Reported Connection Warnings</span>
-                        <p className="text-amber-700 text-[10px] font-mono leading-relaxed max-h-24 overflow-y-auto">{dbDetailsData.error}</p>
+                        <span className="text-amber-800 font-semibold block text-[11px]">Reported Connection Warnings</span>
+                        <p className="text-amber-700 text-[11px] font-mono leading-relaxed max-h-24 overflow-y-auto">{dbDetailsData.error}</p>
                       </div>
                     )}
                   </div>
@@ -12618,7 +12618,7 @@ export default function AdminDashboard({
                   type="button"
                   onClick={fetchDbDetails}
                   disabled={dbDetailsLoading}
-                  className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-bold rounded-xl border border-slate-300 text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-xl border border-slate-300 text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 text-slate-500 ${dbDetailsLoading ? 'animate-spin' : ''}`} />
                   <span>Re-run Diagnostics</span>
@@ -12626,7 +12626,7 @@ export default function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => setShowDbDetailsModal(false)}
-                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-colors cursor-pointer"
+                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Close Inspector
                 </button>
@@ -12645,17 +12645,17 @@ export default function AdminDashboard({
                   <AlertTriangle className="h-5 w-5 text-rose-600" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">{confirmDialog.title}</h3>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Please confirm your dashboard request.</p>
+                  <h3 className="font-serif text-base font-semibold text-slate-900">{confirmDialog.title}</h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Please confirm your dashboard request.</p>
                 </div>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed font-semibold">
+              <p className="text-xs text-slate-600 leading-relaxed font-medium">
                 {confirmDialog.message}
               </p>
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   onClick={() => setConfirmDialog(null)}
-                  className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 text-[10px] font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap"
                 >
                   Cancel
                 </button>
@@ -12663,7 +12663,7 @@ export default function AdminDashboard({
                   onClick={() => {
                     confirmDialog.onConfirm();
                   }}
-                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold uppercase tracking-wider rounded-xl shadow-md shadow-rose-200 transition-all cursor-pointer"
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-md shadow-rose-200 transition-all cursor-pointer whitespace-nowrap"
                 >
                   Confirm Delete
                 </button>
@@ -12679,9 +12679,9 @@ export default function AdminDashboard({
               <Check className="h-5 w-5" />
             </div>
             <div className="flex-1 min-w-0">
-              <span className="font-black uppercase tracking-wider text-[9px] text-emerald-400 block mb-0.5">Live Sync Complete</span>
-              <span className="font-extrabold block text-xs text-white">All Changes Saved successfully!</span>
-              <span className="text-[10px] font-semibold text-slate-400 leading-normal block mt-0.5">Your edits have been synchronized across the database and are now live on the storefront.</span>
+              <span className="font-semibold text-[11px] text-emerald-400 block mb-0.5">Live Sync Complete</span>
+              <span className="font-serif font-semibold block text-sm text-white">All changes saved successfully</span>
+              <span className="text-[11px] font-medium text-slate-400 leading-normal block mt-0.5">Your edits have been synchronized across the database and are now live on the storefront.</span>
             </div>
             <button 
               onClick={() => setShowSaveSuccess(false)} 

@@ -302,7 +302,7 @@ export default function DiscountEditor({
               <span>/</span>
               <span className="font-semibold text-slate-800">{discount ? 'Edit discount' : 'Create discount'}</span>
             </div>
-            <h1 className="text-lg font-extrabold tracking-tight text-slate-900 mt-0.5">
+            <h1 className="font-serif text-xl font-semibold tracking-tight text-slate-900 mt-0.5">
               {discount ? `Edit discount: ${discount.title}` : `Create ${discountType.toLowerCase()}`}
             </h1>
           </div>
@@ -310,19 +310,19 @@ export default function DiscountEditor({
 
         {/* Top Actions panel */}
         <div className="flex items-center gap-2.5">
-          <span className="text-xs text-slate-500 font-medium bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#5674d5] animate-pulse"></span>
+          <span className="text-xs text-slate-600 font-medium bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#5674d5]"></span>
             Unsaved discount
           </span>
           <button 
             onClick={onCancel}
-            className="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-250 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+            className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-250 rounded-lg hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
           >
             Discard
           </button>
           <button 
             onClick={handleSave}
-            className="px-4 py-1.5 text-xs font-bold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+            className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
           >
             Save
           </button>
@@ -338,8 +338,8 @@ export default function DiscountEditor({
           {/* 1. Header Code Config Panel */}
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex justify-between items-center">
-              <h2 className="text-sm font-extrabold text-slate-900">{discountType}</h2>
-              <span className="text-xs text-slate-400">Method</span>
+              <h2 className="font-serif text-base font-semibold text-slate-900">{discountType}</h2>
+              <span className="text-xs font-medium text-slate-400">Method</span>
             </div>
 
             {/* Method Button Selector */}
@@ -347,7 +347,7 @@ export default function DiscountEditor({
               <button
                 type="button"
                 onClick={() => setForm(prev => ({ ...prev, method: 'Discount code' }))}
-                className={`px-4 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                className={`px-4 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                   form.method === 'Discount code' 
                     ? 'bg-white text-slate-900 shadow-xs' 
                     : 'text-slate-500 hover:text-slate-800'
@@ -358,7 +358,7 @@ export default function DiscountEditor({
               <button
                 type="button"
                 onClick={() => setForm(prev => ({ ...prev, method: 'Automatic discount' }))}
-                className={`px-4 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                className={`px-4 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                   form.method === 'Automatic discount' 
                     ? 'bg-white text-slate-900 shadow-xs' 
                     : 'text-slate-500 hover:text-slate-800'
@@ -371,14 +371,14 @@ export default function DiscountEditor({
             {/* Title / Code input field */}
             <div>
               <div className="flex justify-between items-center mb-1.5">
-                <label className="block text-xs font-bold text-slate-700">
+                <label className="block text-xs font-semibold text-slate-700">
                   {form.method === 'Discount code' ? 'Discount code' : 'Title'}
                 </label>
                 {form.method === 'Discount code' && (
                   <button 
                     type="button"
                     onClick={generateRandomCode}
-                    className="text-xs text-indigo-650 font-bold hover:underline"
+                    className="text-xs text-indigo-650 font-semibold hover:underline cursor-pointer"
                   >
                     Generate random code
                   </button>
@@ -389,7 +389,7 @@ export default function DiscountEditor({
                 value={form.title || ''}
                 onChange={(e) => setForm(prev => ({ ...prev, title: e.target.value.toUpperCase() }))}
                 placeholder={form.method === 'Discount code' ? 'e.g. CRUSHCLUB15' : 'e.g. 15% Off Summer'}
-                className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-bold uppercase focus:ring-1 focus:ring-slate-500 focus:outline-none placeholder:normal-case"
+                className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-mono font-semibold uppercase focus:ring-1 focus:ring-slate-500 focus:outline-none placeholder:normal-case placeholder:font-sans"
               />
               <p className="text-[11px] text-slate-450 mt-1.5">
                 {form.method === 'Discount code' 
@@ -402,11 +402,11 @@ export default function DiscountEditor({
           {/* 2. Values and Target Picker Panel (Depending on discount type) */}
           {discountType === 'Amount off order' && (
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-              <h2 className="text-sm font-extrabold text-slate-900">Discount value</h2>
+              <h2 className="font-serif text-base font-semibold text-slate-900">Discount value</h2>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Value type</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Value type</label>
                   <select
                     value={form.valueType || 'Percentage'}
                     onChange={(e) => setForm(prev => ({ ...prev, valueType: e.target.value as any }))}
@@ -418,16 +418,16 @@ export default function DiscountEditor({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Discount value amount</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Discount value amount</label>
                   <div className="relative">
                     <input
                       type="number"
                       min="0"
                       value={form.valueAmount !== undefined ? form.valueAmount : ''}
                       onChange={(e) => setForm(prev => ({ ...prev, valueAmount: Number(e.target.value) }))}
-                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-bold pr-8 focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-mono font-semibold tabular-nums pr-8 focus:ring-1 focus:ring-slate-500 focus:outline-none"
                     />
-                    <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-500 text-xs font-bold">
+                    <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-500 text-xs font-mono font-semibold">
                       {form.valueType === 'Percentage' ? '%' : '£'}
                     </div>
                   </div>
@@ -438,11 +438,11 @@ export default function DiscountEditor({
 
           {discountType === 'Amount off products' && (
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-              <h2 className="text-sm font-extrabold text-slate-900">Discount value</h2>
+              <h2 className="font-serif text-base font-semibold text-slate-900">Discount value</h2>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Value type</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Value type</label>
                   <select
                     value={form.valueType || 'Percentage'}
                     onChange={(e) => setForm(prev => ({ ...prev, valueType: e.target.value as any }))}
@@ -454,16 +454,16 @@ export default function DiscountEditor({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Discount value amount</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Discount value amount</label>
                   <div className="relative">
                     <input
                       type="number"
                       min="0"
                       value={form.valueAmount !== undefined ? form.valueAmount : ''}
                       onChange={(e) => setForm(prev => ({ ...prev, valueAmount: Number(e.target.value) }))}
-                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-bold pr-8 focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-mono font-semibold tabular-nums pr-8 focus:ring-1 focus:ring-slate-500 focus:outline-none"
                     />
-                    <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-500 text-xs font-bold">
+                    <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-500 text-xs font-mono font-semibold">
                       {form.valueType === 'Percentage' ? '%' : '£'}
                     </div>
                   </div>
@@ -537,7 +537,7 @@ export default function DiscountEditor({
               
               {/* Customer Buys Panel */}
               <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-                <h2 className="text-sm font-extrabold text-slate-900">Customer buys</h2>
+                <h2 className="font-serif text-base font-semibold text-slate-900">Customer buys</h2>
                 
                 {/* Buy conditions radios */}
                 <div className="space-y-2.5">
@@ -549,7 +549,7 @@ export default function DiscountEditor({
                       onChange={() => setForm(prev => ({ ...prev, customerBuysType: 'Minimum quantity of items' }))}
                       className="text-slate-900 focus:ring-slate-500 h-4 w-4"
                     />
-                    <span className="text-xs font-bold text-slate-700">Minimum quantity of items</span>
+                    <span className="text-xs font-semibold text-slate-700">Minimum quantity of items</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -559,14 +559,14 @@ export default function DiscountEditor({
                       onChange={() => setForm(prev => ({ ...prev, customerBuysType: 'Minimum purchase amount' }))}
                       className="text-slate-900 focus:ring-slate-500 h-4 w-4"
                     />
-                    <span className="text-xs font-bold text-slate-700">Minimum purchase amount</span>
+                    <span className="text-xs font-semibold text-slate-700">Minimum purchase amount</span>
                   </label>
                 </div>
 
                 {/* Quantity and Applies to specific selector */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       {form.customerBuysType === 'Minimum quantity of items' ? 'Quantity' : 'Minimum purchase amount (£)'}
                     </label>
                     <input
@@ -574,12 +574,12 @@ export default function DiscountEditor({
                       min="1"
                       value={form.customerBuysValue !== undefined ? form.customerBuysValue : ''}
                       onChange={(e) => setForm(prev => ({ ...prev, customerBuysValue: Number(e.target.value) }))}
-                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-mono font-semibold tabular-nums focus:ring-1 focus:ring-slate-500 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Any items from</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Any items from</label>
                     <select
                       value={form.customerBuysAppliesToType || 'Specific products'}
                       onChange={(e) => setForm(prev => ({ ...prev, customerBuysAppliesToType: e.target.value as any, customerBuysAppliesToIds: [] }))}
@@ -606,7 +606,7 @@ export default function DiscountEditor({
                   <button
                     type="button"
                     onClick={() => openPicker(form.customerBuysAppliesToType === 'Specific products' ? 'products' : 'collections', 'customerBuysAppliesToIds')}
-                    className="px-4 py-2.5 border border-slate-250 bg-white text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-50 transition cursor-pointer shrink-0"
+                    className="px-4 py-2.5 border border-slate-250 bg-white text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     Browse
                   </button>
@@ -641,18 +641,18 @@ export default function DiscountEditor({
 
               {/* Customer Gets Panel */}
               <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-                <h2 className="text-sm font-extrabold text-slate-900">Customer gets</h2>
+                <h2 className="font-serif text-base font-semibold text-slate-900">Customer gets</h2>
                 <p className="text-[11px] text-slate-450">Customers must add the quantity of items specified below to their cart.</p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Quantity</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Quantity</label>
                     <input
                       type="number"
                       min="1"
                       value={form.customerGetsValue !== undefined ? form.customerGetsValue : ''}
                       onChange={(e) => setForm(prev => ({ ...prev, customerGetsValue: Number(e.target.value) }))}
-                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-mono font-semibold tabular-nums focus:ring-1 focus:ring-slate-500 focus:outline-none"
                     />
                   </div>
 
@@ -812,7 +812,7 @@ export default function DiscountEditor({
 
           {discountType === 'Free shipping' && (
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-              <h2 className="text-sm font-extrabold text-slate-900">Countries</h2>
+              <h2 className="font-serif text-base font-semibold text-slate-900">Countries</h2>
               
               <div className="space-y-2.5">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -823,7 +823,7 @@ export default function DiscountEditor({
                     onChange={() => setForm(prev => ({ ...prev, countriesType: 'All countries' }))}
                     className="text-slate-900 focus:ring-slate-500 h-4 w-4"
                   />
-                  <span className="text-xs font-bold text-slate-700">All countries</span>
+                  <span className="text-xs font-semibold text-slate-700">All countries</span>
                 </label>
                 
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -834,12 +834,12 @@ export default function DiscountEditor({
                     onChange={() => setForm(prev => ({ ...prev, countriesType: 'Selected countries' }))}
                     className="text-slate-900 focus:ring-slate-500 h-4 w-4"
                   />
-                  <span className="text-xs font-bold text-slate-700">Selected countries</span>
+                  <span className="text-xs font-semibold text-slate-700">Selected countries</span>
                 </label>
               </div>
 
               <div className="pt-3 border-t border-slate-100">
-                <h3 className="text-xs font-bold text-slate-800 mb-2.5">Shipping rates</h3>
+                <h3 className="font-serif text-sm font-semibold text-slate-800 mb-2.5">Shipping rates</h3>
                 <label className="flex items-start gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -848,7 +848,7 @@ export default function DiscountEditor({
                     className="text-slate-900 focus:ring-slate-500 rounded-sm h-4 w-4 mt-0.5"
                   />
                   <div>
-                    <span className="text-xs font-bold text-slate-700 block">Exclude shipping rates over a certain amount</span>
+                    <span className="text-xs font-semibold text-slate-700 block">Exclude shipping rates over a certain amount</span>
                     {form.excludeShippingRatesOverAmount && (
                       <div className="mt-2 max-w-xs relative">
                         <input
@@ -856,9 +856,9 @@ export default function DiscountEditor({
                           min="0"
                           value={form.excludeShippingRatesAmount !== undefined ? form.excludeShippingRatesAmount : ''}
                           onChange={(e) => setForm(prev => ({ ...prev, excludeShippingRatesAmount: Number(e.target.value) }))}
-                          className="w-full border border-slate-200 rounded-lg p-2 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none pr-8"
+                          className="w-full border border-slate-200 rounded-lg p-2 text-xs font-mono font-semibold tabular-nums focus:ring-1 focus:ring-slate-500 focus:outline-none pr-8"
                         />
-                        <span className="absolute right-3 top-2 text-xs text-slate-500 font-bold">£</span>
+                        <span className="absolute right-3 top-2 text-xs text-slate-500 font-mono font-semibold">£</span>
                       </div>
                     )}
                   </div>
@@ -870,18 +870,18 @@ export default function DiscountEditor({
           {discountType === 'Loyalty Reward' && (
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-6">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Award className="h-4.5 w-4.5 text-amber-500 animate-pulse" />
+                <h2 className="font-serif text-base font-semibold text-slate-900 flex items-center gap-2">
+                  <Award className="h-4.5 w-4.5 text-amber-600" />
                   Loyalty Reward Configuration
                 </h2>
-                <span className="text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full">
                   VIP Club Reward
                 </span>
               </div>
 
               {/* 1. Select Discount Type inside Loyalty Reward */}
               <div className="space-y-3">
-                <label className="block text-xs font-bold text-slate-700">1. Select Loyalty Reward Type</label>
+                <label className="block text-xs font-semibold text-slate-700">1. Select Loyalty Reward Type</label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
                     { value: 'B1G1', label: 'Buy 1 Get 1 (B1G1)', desc: 'Free can on next purchase', icon: Tag },
@@ -911,9 +911,9 @@ export default function DiscountEditor({
                           <span className={`p-1.5 rounded-lg ${isSelected ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
                             <IconComp className="h-3.5 w-3.5" />
                           </span>
-                          <span className="text-[11px] font-black text-slate-900">{rewardItem.label}</span>
+                          <span className="text-xs font-semibold text-slate-900">{rewardItem.label}</span>
                         </div>
-                        <span className="text-[10px] text-slate-500 font-medium">{rewardItem.desc}</span>
+                        <span className="text-[11px] text-slate-500 font-medium">{rewardItem.desc}</span>
                       </button>
                     );
                   })}
@@ -921,7 +921,7 @@ export default function DiscountEditor({
 
                 {/* Reward Value Input */}
                 <div className="pt-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Reward Value Description / Amount</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Reward Value Description / Amount</label>
                   <div className="relative">
                     <input
                       type="text"
@@ -934,9 +934,9 @@ export default function DiscountEditor({
                             ? 'e.g. 200 (stands for 200 loyalty star points)' 
                             : 'e.g. Buy 1 Get 1 Free Can'
                       }
-                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                      className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-mono font-semibold focus:ring-1 focus:ring-slate-500 focus:outline-none"
                     />
-                    <span className="absolute right-3 top-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    <span className="absolute right-3 top-2.5 text-[11px] font-medium text-slate-400">
                       {form.loyaltyRewardType}
                     </span>
                   </div>
@@ -1185,7 +1185,7 @@ export default function DiscountEditor({
             </div>
           )}
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-extrabold text-slate-900">Eligibility</h2>
+            <h2 className="font-serif text-base font-semibold text-slate-900">Eligibility</h2>
             
             <div className="space-y-3">
               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -1196,7 +1196,7 @@ export default function DiscountEditor({
                   onChange={() => setForm(prev => ({ ...prev, eligibility: 'All customers' }))}
                   className="text-slate-900 focus:ring-slate-500 h-4 w-4"
                 />
-                <span className="text-xs font-bold text-slate-700">All customers</span>
+                <span className="text-xs font-semibold text-slate-700">All customers</span>
               </label>
 
               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -1207,7 +1207,7 @@ export default function DiscountEditor({
                   onChange={() => setForm(prev => ({ ...prev, eligibility: 'Specific customer segments' }))}
                   className="text-slate-900 focus:ring-slate-500 h-4 w-4"
                 />
-                <span className="text-xs font-bold text-slate-700">Specific customer segments</span>
+                <span className="text-xs font-semibold text-slate-700">Specific customer segments</span>
               </label>
 
               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -1218,14 +1218,14 @@ export default function DiscountEditor({
                   onChange={() => setForm(prev => ({ ...prev, eligibility: 'Specific customers' }))}
                   className="text-slate-900 focus:ring-slate-500 h-4 w-4"
                 />
-                <span className="text-xs font-bold text-slate-700">Specific customers</span>
+                <span className="text-xs font-semibold text-slate-700">Specific customers</span>
               </label>
             </div>
           </div>
 
           {/* 4. Minimum purchase requirements panel */}
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-extrabold text-slate-900">Minimum purchase requirements</h2>
+            <h2 className="font-serif text-base font-semibold text-slate-900">Minimum purchase requirements</h2>
             
             <div className="space-y-3">
               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -1236,7 +1236,7 @@ export default function DiscountEditor({
                   onChange={() => setForm(prev => ({ ...prev, minRequirementsType: 'No minimum requirements', minRequirementsValue: 0 }))}
                   className="text-slate-900 focus:ring-slate-500 h-4 w-4"
                 />
-                <span className="text-xs font-bold text-slate-700">No minimum requirements</span>
+                <span className="text-xs font-semibold text-slate-700">No minimum requirements</span>
               </label>
 
               <label className="flex items-start gap-2.5 cursor-pointer">
@@ -1248,7 +1248,7 @@ export default function DiscountEditor({
                   className="text-slate-900 focus:ring-slate-500 h-4 w-4 mt-0.5"
                 />
                 <div className="flex-1">
-                  <span className="text-xs font-bold text-slate-700 block">Minimum purchase amount (£)</span>
+                  <span className="text-xs font-semibold text-slate-700 block">Minimum purchase amount (£)</span>
                   {form.minRequirementsType === 'Minimum purchase amount ($)' && (
                     <div className="mt-2 max-w-xs relative">
                       <input
@@ -1256,9 +1256,9 @@ export default function DiscountEditor({
                         min="0"
                         value={form.minRequirementsValue !== undefined ? form.minRequirementsValue : ''}
                         onChange={(e) => setForm(prev => ({ ...prev, minRequirementsValue: Number(e.target.value) }))}
-                        className="w-full border border-slate-200 rounded-lg p-2 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none pr-8"
+                        className="w-full border border-slate-200 rounded-lg p-2 text-xs font-mono font-semibold tabular-nums focus:ring-1 focus:ring-slate-500 focus:outline-none pr-8"
                       />
-                      <span className="absolute right-3 top-2 text-xs text-slate-500 font-bold">£</span>
+                      <span className="absolute right-3 top-2 text-xs text-slate-500 font-mono font-semibold">£</span>
                     </div>
                   )}
                 </div>
@@ -1273,7 +1273,7 @@ export default function DiscountEditor({
                   className="text-slate-900 focus:ring-slate-500 h-4 w-4 mt-0.5"
                 />
                 <div className="flex-1">
-                  <span className="text-xs font-bold text-slate-700 block">Minimum quantity of items</span>
+                  <span className="text-xs font-semibold text-slate-700 block">Minimum quantity of items</span>
                   {form.minRequirementsType === 'Minimum quantity of items' && (
                     <div className="mt-2 max-w-xs">
                       <input
@@ -1281,7 +1281,7 @@ export default function DiscountEditor({
                         min="1"
                         value={form.minRequirementsValue !== undefined ? form.minRequirementsValue : ''}
                         onChange={(e) => setForm(prev => ({ ...prev, minRequirementsValue: Number(e.target.value) }))}
-                        className="w-full border border-slate-200 rounded-lg p-2 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                        className="w-full border border-slate-200 rounded-lg p-2 text-xs font-mono font-semibold tabular-nums focus:ring-1 focus:ring-slate-500 focus:outline-none"
                       />
                     </div>
                   )}
@@ -1292,7 +1292,7 @@ export default function DiscountEditor({
 
           {/* 5. Maximum usage limits panel */}
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-extrabold text-slate-900">Maximum discount uses</h2>
+            <h2 className="font-serif text-base font-semibold text-slate-900">Maximum discount uses</h2>
             
             <div className="space-y-4">
               <label className="flex items-start gap-2.5 cursor-pointer">
@@ -1303,7 +1303,7 @@ export default function DiscountEditor({
                   className="text-slate-900 focus:ring-slate-500 rounded-sm h-4 w-4 mt-0.5"
                 />
                 <div className="flex-1">
-                  <span className="text-xs font-bold text-slate-700 block">Limit number of times this discount can be used in total</span>
+                  <span className="text-xs font-semibold text-slate-700 block">Limit number of times this discount can be used in total</span>
                   {form.limitTotalUses && (
                     <div className="mt-2 max-w-xs">
                       <input
@@ -1311,7 +1311,7 @@ export default function DiscountEditor({
                         min="1"
                         value={form.limitTotalUsesCount !== undefined ? form.limitTotalUsesCount : ''}
                         onChange={(e) => setForm(prev => ({ ...prev, limitTotalUsesCount: Number(e.target.value) }))}
-                        className="w-full border border-slate-200 rounded-lg p-2 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                        className="w-full border border-slate-200 rounded-lg p-2 text-xs font-mono font-semibold tabular-nums focus:ring-1 focus:ring-slate-500 focus:outline-none"
                       />
                     </div>
                   )}
@@ -1325,15 +1325,15 @@ export default function DiscountEditor({
                   onChange={(e) => setForm(prev => ({ ...prev, limitOnePerCustomer: e.target.checked }))}
                   className="text-slate-900 focus:ring-slate-500 rounded-sm h-4 w-4"
                 />
-                <span className="text-xs font-bold text-slate-700">Limit to one use per customer</span>
+                <span className="text-xs font-semibold text-slate-700">Limit to one use per customer</span>
               </label>
             </div>
           </div>
 
           {/* 6. Combinations panel */}
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-extrabold text-slate-900">Combinations</h2>
-            <p className="text-[11px] text-slate-450">Select which discount classes this discount can combine with.</p>
+            <h2 className="font-serif text-base font-semibold text-slate-900">Combinations</h2>
+            <p className="text-xs text-slate-500">Select which discount classes this discount can combine with.</p>
 
             <div className="space-y-3">
               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -1343,7 +1343,7 @@ export default function DiscountEditor({
                   onChange={(e) => setForm(prev => ({ ...prev, combineWithProductDiscounts: e.target.checked }))}
                   className="text-slate-900 focus:ring-slate-500 rounded-sm h-4 w-4"
                 />
-                <span className="text-xs font-bold text-slate-700">Product discounts</span>
+                <span className="text-xs font-semibold text-slate-700">Product discounts</span>
               </label>
 
               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -1353,7 +1353,7 @@ export default function DiscountEditor({
                   onChange={(e) => setForm(prev => ({ ...prev, combineWithOrderDiscounts: e.target.checked }))}
                   className="text-slate-900 focus:ring-slate-500 rounded-sm h-4 w-4"
                 />
-                <span className="text-xs font-bold text-slate-700">Order discounts</span>
+                <span className="text-xs font-semibold text-slate-700">Order discounts</span>
               </label>
 
               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -1363,37 +1363,37 @@ export default function DiscountEditor({
                   onChange={(e) => setForm(prev => ({ ...prev, combineWithShippingDiscounts: e.target.checked }))}
                   className="text-slate-900 focus:ring-slate-500 rounded-sm h-4 w-4"
                 />
-                <span className="text-xs font-bold text-slate-700">Shipping discounts</span>
+                <span className="text-xs font-semibold text-slate-700">Shipping discounts</span>
               </label>
             </div>
           </div>
 
           {/* 7. Active dates panel */}
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-extrabold text-slate-900">Active dates</h2>
+            <h2 className="font-serif text-base font-semibold text-slate-900">Active dates</h2>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">Start date</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Start date</label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-3 h-3.5 w-3.5 text-slate-400" />
                   <input
                     type="date"
                     value={form.startDate || ''}
                     onChange={(e) => setForm(prev => ({ ...prev, startDate: e.target.value }))}
-                    className="w-full border border-slate-200 rounded-lg p-2.5 pl-9 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                    className="w-full border border-slate-200 rounded-lg p-2.5 pl-9 text-xs font-mono font-semibold tabular-nums focus:ring-1 focus:ring-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">Start time (EDT)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Start time (EDT)</label>
                 <input
                   type="text"
                   value={form.startTime || ''}
                   onChange={(e) => setForm(prev => ({ ...prev, startTime: e.target.value }))}
                   placeholder="e.g. 12:00 AM"
-                  className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-bold focus:ring-1 focus:ring-slate-500 focus:outline-none"
+                  className="w-full border border-slate-200 rounded-lg p-2.5 text-xs font-mono font-semibold tabular-nums focus:ring-1 focus:ring-slate-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -1450,26 +1450,26 @@ export default function DiscountEditor({
           {/* Summary Details Box */}
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4 sticky top-24">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Summary</h3>
-              <p className="text-sm font-extrabold text-slate-900 mt-1">
+              <h3 className="text-xs font-semibold text-slate-500">Summary</h3>
+              <p className="font-serif text-lg font-semibold text-slate-900 mt-1">
                 {form.title ? form.title : 'No discount code yet'}
               </p>
-              <span className="inline-block mt-1 px-2 py-0.5 bg-slate-100 text-slate-600 font-bold text-[10px] rounded-md uppercase tracking-wider">
+              <span className="inline-block mt-1 px-2 py-0.5 bg-slate-100 text-slate-600 font-mono font-semibold text-[11px] rounded-md">
                 Code
               </span>
             </div>
 
             <div className="pt-3 border-t border-slate-100 space-y-3">
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest text-[10px]">Type</h4>
-                <p className="text-xs font-semibold text-slate-600 mt-0.5 flex items-center gap-1.5">
+                <h4 className="text-[11px] font-semibold text-slate-500">Type</h4>
+                <p className="text-xs font-semibold text-slate-700 mt-0.5 flex items-center gap-1.5">
                   <Tag className="h-3.5 w-3.5 text-slate-400" />
                   {discountType}
                 </p>
               </div>
 
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest text-[10px] mb-1.5">Details</h4>
+                <h4 className="text-[11px] font-semibold text-slate-500 mb-1.5">Details</h4>
                 <ul className="space-y-1.5">
                   {summaryBullets.map((bullet, idx) => (
                     <li key={idx} className="text-xs text-slate-600 flex items-start gap-2">
@@ -1483,7 +1483,7 @@ export default function DiscountEditor({
 
             {/* Sales channel access card in right summary column */}
             <div className="pt-3 border-t border-slate-100">
-              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest text-[10px] mb-2">Sales channel access</h4>
+              <h4 className="text-[11px] font-semibold text-slate-500 mb-2">Sales channel access</h4>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1497,7 +1497,7 @@ export default function DiscountEditor({
 
             {/* Tags card inside right summary column */}
             <div className="pt-3 border-t border-slate-100">
-              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest text-[10px] mb-2">Tags</h4>
+              <h4 className="text-[11px] font-semibold text-slate-500 mb-2">Tags</h4>
               
               <div className="flex gap-1.5">
                 <input
@@ -1516,7 +1516,7 @@ export default function DiscountEditor({
                 <button
                   type="button"
                   onClick={handleAddTag}
-                  className="px-2.5 bg-slate-100 border border-slate-250 hover:bg-slate-200 font-bold text-xs rounded-lg transition"
+                  className="px-2.5 bg-slate-100 border border-slate-250 hover:bg-slate-200 font-semibold text-xs rounded-lg transition whitespace-nowrap cursor-pointer"
                 >
                   Add
                 </button>
@@ -1525,7 +1525,7 @@ export default function DiscountEditor({
               {form.tags && form.tags.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {form.tags.map(tag => (
-                    <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-md">
+                    <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-md">
                       {tag}
                       <button
                         type="button"
@@ -1545,7 +1545,7 @@ export default function DiscountEditor({
               <button
                 type="button"
                 onClick={handleSave}
-                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition shadow-xs cursor-pointer"
+                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer whitespace-nowrap"
               >
                 Save
               </button>
@@ -1564,7 +1564,7 @@ export default function DiscountEditor({
             
             {/* Header */}
             <div className="p-4 border-b border-slate-150 flex justify-between items-center bg-slate-50">
-              <h3 className="font-extrabold text-slate-900 text-sm">
+              <h3 className="font-serif font-semibold text-slate-900 text-base">
                 Select {pickerConfig.mode === 'products' ? 'Products' : 'Collections'}
               </h3>
               <button 
@@ -1615,8 +1615,8 @@ export default function DiscountEditor({
                           />
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-slate-900 truncate">{p.title}</p>
-                          <p className="text-slate-500 font-medium">£{p.price.toFixed(2)}</p>
+                          <p className="font-semibold text-slate-900 truncate">{p.title}</p>
+                          <p className="text-slate-500 font-mono tabular-nums">£{p.price.toFixed(2)}</p>
                         </div>
                       </label>
                     );
@@ -1646,8 +1646,8 @@ export default function DiscountEditor({
                           />
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-slate-900 truncate">{c.title}</p>
-                          <p className="text-slate-500 font-medium">{c.productIds?.length || 0} products included</p>
+                          <p className="font-semibold text-slate-900 truncate">{c.title}</p>
+                          <p className="text-slate-500 font-mono tabular-nums">{c.productIds?.length || 0} products included</p>
                         </div>
                       </label>
                     );
@@ -1660,14 +1660,14 @@ export default function DiscountEditor({
               <button
                 type="button"
                 onClick={() => setPickerConfig(prev => ({ ...prev, isOpen: false }))}
-                className="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-250 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+                className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-250 rounded-lg hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={savePickerSelection}
-                className="px-4 py-1.5 text-xs font-bold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
               >
                 Done
               </button>

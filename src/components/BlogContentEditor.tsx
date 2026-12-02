@@ -444,8 +444,8 @@ export default function BlogContentEditor({
           </button>
           {showAiDropdown && (
             <div className="absolute left-0 mt-1.5 w-56 bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 z-40 text-left text-[11px] space-y-1">
-              <div className="px-2 py-1 font-bold text-slate-450 uppercase tracking-widest text-[8px] border-b border-slate-100">
-                AI COPYWRITER TEMPLATES
+              <div className="px-2.5 py-1.5 font-semibold text-slate-500 text-[11px] border-b border-slate-100">
+                Editorial Writing Templates
               </div>
               <button
                 type="button"
@@ -717,12 +717,12 @@ export default function BlogContentEditor({
         <div className="absolute inset-0 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
           <div className="bg-white rounded-xl border border-slate-150 p-4 shadow-xl w-full max-w-sm text-left">
             <div className="flex justify-between items-center mb-3">
-              <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-700">
+              <h3 className="font-serif font-semibold text-base text-slate-900">
                 {activeModal === 'link' && 'Insert Link Object'}
                 {activeModal === 'image' && 'Insert Web Image Asset'}
                 {activeModal === 'video' && 'Embed Streaming Video'}
                 {activeModal === 'table' && 'Insert Complex Data Table'}
-              </span>
+              </h3>
               <button 
                 type="button" 
                 onClick={() => setActiveModal(null)} 
@@ -736,18 +736,18 @@ export default function BlogContentEditor({
             {activeModal === 'link' && (
               <form onSubmit={handleInsertLink} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-bold text-slate-500 uppercase tracking-widest text-[8px] mb-1">Destination URL</label>
+                  <label className="block font-semibold text-slate-600 text-xs mb-1">Destination URL</label>
                   <input 
                     type="url" 
                     required 
                     placeholder="https://example.com/collection" 
                     value={linkUrl} 
                     onChange={e => setLinkUrl(e.target.value)}
-                    className="w-full border border-slate-200 p-2 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-600"
+                    className="w-full border border-slate-200 p-2 rounded-lg text-xs font-mono focus:outline-none focus:ring-1 focus:ring-indigo-600"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-500 uppercase tracking-widest text-[8px] mb-1">Display Text</label>
+                  <label className="block font-semibold text-slate-600 text-xs mb-1">Display Text</label>
                   <input 
                     type="text" 
                     placeholder="e.g. Shop Best Sellers" 
@@ -756,7 +756,7 @@ export default function BlogContentEditor({
                     className="w-full border border-slate-200 p-2 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-600"
                   />
                 </div>
-                <button type="submit" className="w-full bg-slate-900 text-white font-bold py-2 rounded-lg text-[10.5px] cursor-pointer mt-1">
+                <button type="submit" className="w-full bg-slate-900 text-white font-semibold py-2 rounded-lg text-xs cursor-pointer mt-1 whitespace-nowrap">
                   Insert Link Node
                 </button>
               </form>
@@ -766,17 +766,17 @@ export default function BlogContentEditor({
             {activeModal === 'image' && (
               <form onSubmit={handleInsertImage} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-bold text-slate-500 uppercase tracking-widest text-[8px] mb-1">Image Web Address URL</label>
+                  <label className="block font-semibold text-slate-600 text-xs mb-1">Image Web Address URL</label>
                   <input 
                     type="url" 
                     required 
                     placeholder="https://images.unsplash.com/photo-15124..." 
                     value={imageUrl} 
                     onChange={e => setImageUrl(e.target.value)}
-                    className="w-full border border-slate-200 p-2 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-600"
+                    className="w-full border border-slate-200 p-2 rounded-lg text-xs font-mono focus:outline-none focus:ring-1 focus:ring-indigo-600"
                   />
                 </div>
-                <button type="submit" className="w-full bg-slate-900 text-white font-bold py-2 rounded-lg text-[10.5px] cursor-pointer mt-1">
+                <button type="submit" className="w-full bg-slate-900 text-white font-semibold py-2 rounded-lg text-xs cursor-pointer mt-1 whitespace-nowrap">
                   Embed Image Item
                 </button>
               </form>
@@ -786,17 +786,17 @@ export default function BlogContentEditor({
             {activeModal === 'video' && (
               <form onSubmit={handleInsertVideo} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-bold text-slate-500 uppercase tracking-widest text-[8px] mb-1">YouTube URL or Embed Source</label>
+                  <label className="block font-semibold text-slate-600 text-xs mb-1">YouTube URL or Embed Source</label>
                   <input 
                     type="text" 
                     required 
                     placeholder="e.g. https://www.youtube.com/watch?v=..." 
                     value={videoUrl} 
                     onChange={e => setVideoUrl(e.target.value)}
-                    className="w-full border border-slate-200 p-2 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-600"
+                    className="w-full border border-slate-200 p-2 rounded-lg text-xs font-mono focus:outline-none focus:ring-1 focus:ring-indigo-600"
                   />
                 </div>
-                <button type="submit" className="w-full bg-slate-900 text-white font-bold py-2 rounded-lg text-[10.5px] cursor-pointer mt-1">
+                <button type="submit" className="w-full bg-slate-900 text-white font-semibold py-2 rounded-lg text-xs cursor-pointer mt-1 whitespace-nowrap">
                   Embed Video Player
                 </button>
               </form>
@@ -807,7 +807,7 @@ export default function BlogContentEditor({
               <form onSubmit={handleInsertTable} className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-bold text-slate-500 uppercase tracking-widest text-[8px] mb-1">Total Rows</label>
+                    <label className="block font-semibold text-slate-600 text-xs mb-1">Total Rows</label>
                     <input 
                       type="number" 
                       min="1" 
@@ -815,11 +815,11 @@ export default function BlogContentEditor({
                       required 
                       value={tableRows} 
                       onChange={e => setTableRows(parseInt(e.target.value) || 3)}
-                      className="w-full border border-slate-200 p-2 rounded-lg text-xs focus:outline-none"
+                      className="w-full border border-slate-200 p-2 rounded-lg text-xs font-mono tabular-nums focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-500 uppercase tracking-widest text-[8px] mb-1">Total Columns</label>
+                    <label className="block font-semibold text-slate-600 text-xs mb-1">Total Columns</label>
                     <input 
                       type="number" 
                       min="1" 
@@ -827,11 +827,11 @@ export default function BlogContentEditor({
                       required 
                       value={tableCols} 
                       onChange={e => setTableCols(parseInt(e.target.value) || 3)}
-                      className="w-full border border-slate-200 p-2 rounded-lg text-xs focus:outline-none"
+                      className="w-full border border-slate-200 p-2 rounded-lg text-xs font-mono tabular-nums focus:outline-none"
                     />
                   </div>
                 </div>
-                <button type="submit" className="w-full bg-slate-900 text-white font-bold py-2 rounded-lg text-[10.5px] cursor-pointer mt-1">
+                <button type="submit" className="w-full bg-slate-900 text-white font-semibold py-2 rounded-lg text-xs cursor-pointer mt-1 whitespace-nowrap">
                   Generate Table Elements
                 </button>
               </form>
@@ -864,11 +864,11 @@ export default function BlogContentEditor({
           {/* Synchronized Line Numbers list */}
           <div 
             ref={lineNumbersRef}
-            className="bg-slate-50 text-slate-400 text-right select-none px-3.5 py-3 border-r border-slate-200 flex flex-col overflow-hidden h-[250px] pointer-events-none text-[11px] select-none shrink-0"
+            className="bg-slate-50 text-slate-400 text-right select-none px-3.5 py-3 border-r border-slate-200 flex flex-col overflow-hidden h-[250px] pointer-events-none text-[11px] font-mono tabular-nums shrink-0"
             style={{ lineHeight: '18px' }}
           >
             {codeLines.map((_, i) => (
-              <div key={i} className="h-[18px] font-semibold text-[10px] pr-0.5 tracking-tighter">
+              <div key={i} className="h-[18px] font-medium text-[10px] pr-0.5 tabular-nums">
                 {i + 1}
               </div>
             ))}

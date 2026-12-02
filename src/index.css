@@ -69,6 +69,16 @@ body {
   color: #b58d59;
 }
 
+/* Editorial Admin Dashboard Typography System */
+:where(.admin-dashboard-shell) {
+  font-family: var(--font-sans);
+}
+
+:where(.admin-dashboard-shell) :where(h1, h2, h3) {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
 /* Custom styled utility classes matching Professional Polish exactly */
 .stat-card {
   background: white;
@@ -82,6 +92,7 @@ body {
   align-items: center;
   padding: 8px 12px;
   border-radius: 6px;
+  font-family: var(--font-sans);
   font-size: 14px;
   color: #4a4d50;
   cursor: pointer;

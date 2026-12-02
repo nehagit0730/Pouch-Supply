@@ -814,12 +814,12 @@ export default function ShopifyPageBuilder({
           <div className="h-4 w-px bg-[#333] mx-1" />
 
           {/* Theme & Preset Tags */}
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="font-bold text-white flex items-center gap-1">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-serif font-semibold text-sm text-white flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-[#3070f0]" />
               Jade Tailor
             </span>
-            <span className="bg-[#2a2a2a] text-slate-300 text-[10px] px-1.5 py-0.5 rounded border border-[#3d3d3d] font-medium">
+            <span className="bg-[#2a2a2a] text-slate-300 text-[11px] px-1.5 py-0.5 rounded border border-[#3d3d3d] font-medium">
               Live
             </span>
             <span className="hidden md:inline-block text-[11px] text-slate-400">
@@ -862,7 +862,7 @@ export default function ShopifyPageBuilder({
               <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 text-xs">
                 {/* Home page item */}
                 <div className="p-1">
-                  <div className="text-[10px] uppercase font-bold text-slate-400 px-3 py-1 tracking-wider">Store Templates</div>
+                  <div className="text-[11px] font-semibold text-slate-500 px-3 py-1">Store Templates</div>
                   {filteredPages.map(p => {
                     const isCurrent = p.id === page.id;
                     return (
@@ -875,7 +875,7 @@ export default function ShopifyPageBuilder({
                           setPageSearchQuery('');
                         }}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                          isCurrent ? 'bg-[#eef4ff] text-[#005bd3] font-bold' : 'hover:bg-slate-100 text-slate-700'
+                          isCurrent ? 'bg-[#eef4ff] text-[#005bd3] font-semibold' : 'hover:bg-slate-100 text-slate-700'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 truncate">
@@ -886,7 +886,7 @@ export default function ShopifyPageBuilder({
                           )}
                           <div className="truncate">
                             <span className="block truncate">{p.title}</span>
-                            <span className="text-[10px] text-slate-400 font-normal">{p.isHomepage ? '/' : `/pages/${p.slug}`}</span>
+                            <span className="text-[10px] font-mono text-slate-400 font-normal">{p.isHomepage ? '/' : `/pages/${p.slug}`}</span>
                           </div>
                         </div>
                         {isCurrent && <Check className="h-4 w-4 text-[#005bd3] shrink-0" />}
@@ -897,14 +897,14 @@ export default function ShopifyPageBuilder({
 
                 {/* Standard Shopify navigation targets */}
                 <div className="p-1 text-slate-650">
-                  <div className="text-[10px] uppercase font-bold text-slate-400 px-3 py-1 tracking-wider">Catalog & Store Views</div>
+                  <div className="text-[11px] font-semibold text-slate-500 px-3 py-1">Catalog & Store Views</div>
                   <div className="px-3 py-1.5 flex items-center justify-between text-slate-600 hover:bg-slate-50 rounded-lg cursor-pointer">
                     <span className="flex items-center gap-2"><span>🛍️</span> Products catalog</span>
-                    <span className="text-[10px] text-slate-400">/collections/all</span>
+                    <span className="text-[10px] font-mono text-slate-400">/collections/all</span>
                   </div>
                   <div className="px-3 py-1.5 flex items-center justify-between text-slate-600 hover:bg-slate-50 rounded-lg cursor-pointer">
                     <span className="flex items-center gap-2"><span>📰</span> Style Journal</span>
-                    <span className="text-[10px] text-slate-400">/blogs</span>
+                    <span className="text-[10px] font-mono text-slate-400">/blogs</span>
                   </div>
                 </div>
               </div>
@@ -961,7 +961,7 @@ export default function ShopifyPageBuilder({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onPreviewLive()}
-                className="px-3 py-1.5 bg-[#2a2a2a] hover:bg-[#383838] text-slate-200 hover:text-white rounded-lg text-xs font-semibold border border-[#444] transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-3 py-1.5 bg-[#2a2a2a] hover:bg-[#383838] text-slate-200 hover:text-white rounded-lg text-xs font-semibold border border-[#444] transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap"
                 title="Preview on the live storefront (opens in new tab)"
               >
                 <Eye className="h-3.5 w-3.5 text-sky-400" />
@@ -975,9 +975,9 @@ export default function ShopifyPageBuilder({
             type="button"
             onClick={onSave}
             disabled={!hasUnsavedChanges || isSaving}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 shadow-sm cursor-pointer ${
+            className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap ${
               hasUnsavedChanges
-                ? 'bg-[#005bd3] hover:bg-[#004bb5] text-white shadow-blue-500/20 animate-pulse'
+                ? 'bg-[#005bd3] hover:bg-[#004bb5] text-white shadow-blue-500/20'
                 : 'bg-[#2a2a2a] text-slate-400 cursor-not-allowed border border-[#3d3d3d]'
             }`}
           >
@@ -1006,12 +1006,12 @@ export default function ShopifyPageBuilder({
           {/* Left panel header */}
           <div className="p-3.5 px-4 border-b border-slate-100 flex items-center justify-between">
             <div className="truncate pr-2">
-              <h2 className="text-sm font-bold text-slate-900 truncate">
+              <h2 className="font-serif text-base font-semibold text-slate-900 truncate">
                 {page.title || (page.isHomepage ? 'Home Page' : 'Page Template')}
               </h2>
               {page.isHomepage && (
-                <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   Live Storefront Home
                 </span>
               )}
@@ -1031,14 +1031,14 @@ export default function ShopifyPageBuilder({
                       if (onDirtyChange) onDirtyChange(true);
                     }
                   }}
-                  className="p-1 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold rounded border border-amber-200 flex items-center gap-1 transition-colors cursor-pointer"
+                  className="p-1 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-semibold rounded border border-amber-200 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   title="Sync with the exact 12 live storefront sections"
                 >
                   <RefreshCw className="h-2.5 w-2.5 text-amber-600" />
                   <span>Sync 12</span>
                 </button>
               )}
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
+              <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">
                 {page.sections.length} sections
               </span>
             </div>
@@ -1049,7 +1049,7 @@ export default function ShopifyPageBuilder({
             
             {/* GROUP 1: HEADER */}
             <div className="p-3 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block px-2 mb-1.5">
+              <span className="text-[11px] font-semibold text-slate-500 block px-2 mb-1.5">
                 Header
               </span>
 
@@ -1089,10 +1089,10 @@ export default function ShopifyPageBuilder({
             {/* GROUP 2: TEMPLATE (MAIN DRAGGABLE SECTIONS & BLOCKS) */}
             <div className="p-3 space-y-1.5">
               <div className="flex items-center justify-between px-2 mb-1.5">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                <span className="text-[11px] font-semibold text-slate-500 block">
                   Template
                 </span>
-                <span className="text-[9px] text-slate-400">Drag to reorder</span>
+                <span className="text-[10px] text-slate-400">Drag to reorder</span>
               </div>
 
               {/* Sections Tree List */}
@@ -1302,7 +1302,7 @@ export default function ShopifyPageBuilder({
                     setAddSectionQuery('');
                     setIsAddSectionOpen(true);
                   }}
-                  className="w-full py-2 px-3 border border-dashed border-slate-300 hover:border-[#005bd3] hover:bg-[#f0f6ff] text-[#005bd3] font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                  className="w-full py-2 px-3 border border-dashed border-slate-300 hover:border-[#005bd3] hover:bg-[#f0f6ff] text-[#005bd3] font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Add section</span>
@@ -1312,7 +1312,7 @@ export default function ShopifyPageBuilder({
 
             {/* GROUP 3: FOOTER */}
             <div className="p-3 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block px-2 mb-1.5">
+              <span className="text-[11px] font-semibold text-slate-500 block px-2 mb-1.5">
                 Footer
               </span>
 
@@ -2500,7 +2500,7 @@ export default function ShopifyPageBuilder({
                     <button
                       type="button"
                       onClick={() => setSelectedBlockId(null)}
-                      className="flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-[#005bd3] transition-colors truncate cursor-pointer"
+                      className="flex items-center gap-1.5 font-serif text-sm font-semibold text-slate-900 hover:text-[#005bd3] transition-colors truncate cursor-pointer"
                     >
                       <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{selectedBlockDesc.label}</span>
@@ -2537,13 +2537,13 @@ export default function ShopifyPageBuilder({
                   {/* Block Editor Controls */}
                   <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
                     <div className="px-2.5 py-2 bg-[#eef4ff] border border-[#005bd3]/20 rounded-lg flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#005bd3]">
-                        Editing Block in {getSectionLabel(selectedSection.type)}
+                      <span className="text-[11px] font-semibold text-[#005bd3]">
+                        Editing block in {getSectionLabel(selectedSection.type)}
                       </span>
                       <button
                         type="button"
                         onClick={() => setSelectedBlockId(null)}
-                        className="text-[10px] font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                        className="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer whitespace-nowrap"
                       >
                         Section Settings
                       </button>
@@ -2907,7 +2907,7 @@ export default function ShopifyPageBuilder({
                   <div className="p-1 rounded bg-slate-100 text-slate-700 shrink-0">
                     {getSectionIcon(selectedSection.type)}
                   </div>
-                  <h3 className="text-xs font-bold text-slate-900 truncate">
+                  <h3 className="font-serif text-sm font-semibold text-slate-900 truncate">
                     {getSectionLabel(selectedSection.type)}
                   </h3>
                 </div>
@@ -2946,7 +2946,7 @@ export default function ShopifyPageBuilder({
                 {/* 0. SECTION BLOCKS MANAGER */}
                 <div className="space-y-2.5 pb-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <span className="text-[11px] font-semibold text-slate-500 font-mono tabular-nums">
                       Section Blocks ({activeSectionBlocks.length})
                     </span>
                     {nativeSpec ? (
@@ -3109,7 +3109,7 @@ export default function ShopifyPageBuilder({
 
                 {/* 4. CONTENT ALIGNMENT & POSITION (FROM SCREENSHOT) */}
                 <div className="pt-4 space-y-3">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">Content</span>
+                  <span className="text-[11px] font-semibold text-slate-500 block">Content</span>
 
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">Position</label>
@@ -3195,7 +3195,7 @@ export default function ShopifyPageBuilder({
 
                 {/* 5. TEXT CONTENT & BUTTON CONTROLS */}
                 <div className="pt-4 space-y-3">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">Typography & Content</span>
+                  <span className="text-[11px] font-semibold text-slate-500 block">Typography & Content</span>
 
                   {/* Eyebrow / Badge */}
                   <div>
@@ -3571,10 +3571,10 @@ export default function ShopifyPageBuilder({
 
                 {/* 6. MOBILE LAYOUT CONTROLS (FROM SCREENSHOT) */}
                 <div className="pt-4 space-y-3">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">Mobile layout</span>
+                  <span className="text-[11px] font-semibold text-slate-500 block">Mobile layout</span>
 
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-slate-700 cursor-pointer">Stack images</label>
+                    <label className="text-[11px] font-semibold text-slate-700 cursor-pointer">Stack images</label>
                     <input
                       type="checkbox"
                       checked={!!selectedSection.settings.stackImages}
@@ -3584,7 +3584,7 @@ export default function ShopifyPageBuilder({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Alignment</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Alignment</label>
                     <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg border border-slate-250">
                       {['Left', 'Center', 'Right'].map((align) => (
                         <button
@@ -3609,7 +3609,7 @@ export default function ShopifyPageBuilder({
                   <button
                     type="button"
                     onClick={() => removeSection(selectedSection.id)}
-                    className="w-full py-2.5 px-4 bg-rose-50 hover:bg-rose-100 text-rose-650 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-rose-200"
+                    className="w-full py-2.5 px-4 bg-rose-50 hover:bg-rose-100 text-rose-650 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-rose-200 whitespace-nowrap"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Delete section</span>
@@ -3623,8 +3623,8 @@ export default function ShopifyPageBuilder({
             /* If no section is selected: General Page settings */
             <div className="p-4 space-y-4 text-xs">
               <div className="border-b border-slate-100 pb-3">
-                <h3 className="font-bold text-slate-900 text-sm">Page Settings</h3>
-                <p className="text-slate-400 text-[11px]">Select a section on the left or in the canvas to edit its properties.</p>
+                <h3 className="font-serif font-semibold text-slate-900 text-base">Page Settings</h3>
+                <p className="text-slate-500 text-xs mt-0.5">Select a section on the left or in the canvas to edit its properties.</p>
               </div>
 
               <div>
@@ -3683,8 +3683,8 @@ export default function ShopifyPageBuilder({
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">Explore Free Images</h3>
-                <p className="text-slate-400 text-xs">High-resolution editorial and luxury fashion photography.</p>
+                <h3 className="font-serif font-semibold text-slate-900 text-base">Explore Free Images</h3>
+                <p className="text-slate-500 text-xs">High-resolution editorial and luxury fashion photography.</p>
               </div>
               <button 
                 onClick={() => setShowStockImageModal(null)}
@@ -3708,7 +3708,7 @@ export default function ShopifyPageBuilder({
                 >
                   <img src={img.url} alt={img.label} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
-                    <span className="text-white text-[10px] font-bold truncate">{img.label}</span>
+                    <span className="text-white text-[11px] font-semibold truncate">{img.label}</span>
                   </div>
                 </div>
               ))}
@@ -3718,7 +3718,7 @@ export default function ShopifyPageBuilder({
               <button
                 type="button"
                 onClick={() => setShowStockImageModal(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer"
               >
                 Cancel
               </button>
@@ -3753,8 +3753,8 @@ export default function ShopifyPageBuilder({
               {/* Modal Header */}
               <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-4 shrink-0">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Add Section to Page</h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <h3 className="font-serif text-base font-semibold text-slate-900">Add Section to Page</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Select a section block to append to <span className="font-semibold text-slate-700">{page.title || 'this page'}</span>
                   </p>
                 </div>
@@ -3780,7 +3780,7 @@ export default function ShopifyPageBuilder({
                     className="w-full pl-9 pr-24 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#005bd3]/25 focus:border-[#005bd3] text-slate-800"
                     autoFocus
                   />
-                  <span className="absolute right-3 text-[10px] font-semibold text-slate-400 tabular-nums">
+                  <span className="absolute right-3 text-[11px] font-mono font-semibold text-slate-400 tabular-nums">
                     {filteredSections.length} available
                   </span>
                 </div>
@@ -3790,11 +3790,11 @@ export default function ShopifyPageBuilder({
               <div className="flex-1 overflow-y-auto p-4 bg-[#f8f9fb]">
                 {filteredSections.length === 0 ? (
                   <div className="py-12 text-center space-y-2">
-                    <p className="text-xs font-bold text-slate-700">No sections match "{addSectionQuery}"</p>
+                    <p className="text-xs font-semibold text-slate-700">No sections match "{addSectionQuery}"</p>
                     <button
                       type="button"
                       onClick={() => setAddSectionQuery('')}
-                      className="text-[11px] font-semibold text-[#005bd3] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#005bd3] hover:underline cursor-pointer"
                     >
                       Clear search
                     </button>
@@ -3812,7 +3812,7 @@ export default function ShopifyPageBuilder({
                           {getSectionIcon(t.type)}
                         </div>
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <span className="block text-xs font-bold text-slate-900 group-hover:text-[#005bd3]">
+                          <span className="block text-xs font-semibold text-slate-900 group-hover:text-[#005bd3]">
                             {t.label}
                           </span>
                           <span className="block text-[11px] text-slate-500 leading-relaxed">
@@ -3833,7 +3833,7 @@ export default function ShopifyPageBuilder({
                 <button
                   type="button"
                   onClick={() => setIsAddSectionOpen(false)}
-                  className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                  className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Close
                 </button>
