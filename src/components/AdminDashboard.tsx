@@ -3131,7 +3131,7 @@ export default function AdminDashboard({
                 { id: 'layout', label: 'Header & Footer', icon: LayoutGrid },
                 { id: 'recyclebin', label: 'Recycle Bin', icon: Trash2, badge: (recycleBin || []).length },
                 { id: 'settings', label: 'Settings', icon: Settings },
-                { id: 'development', label: 'Development Mode', icon: Terminal, customBadge: 'Dev' },
+                { id: 'development', label: 'Development Mode', icon: Terminal },
               ].map(item => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
@@ -3230,7 +3230,7 @@ export default function AdminDashboard({
             <div>
               <span className="text-[10px] text-[#05164e] bg-[#e8ecf8] font-black uppercase py-1 px-3 rounded-full border border-[#c5d0f1]">Admin Dashboard</span>
               <h1 className="text-2xl font-black text-slate-900 mt-2 capitalize flex items-center gap-2">
-                {activeTab === 'blogs' ? 'Blog Post' : activeTab} Management Panel
+                {activeTab === 'blogs' ? 'Blog Post' : activeTab === 'development' ? 'Development' : activeTab} Management Panel
               </h1>
             </div>
             
