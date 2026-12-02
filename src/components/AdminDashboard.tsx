@@ -3225,11 +3225,11 @@ export default function AdminDashboard({
       <main className={selectedBuilderPageId ? "w-full p-4 lg:p-6" : "flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full space-y-6 overflow-x-hidden"}>
         
         {/* Global panel header with stats glance info */}
-        {!selectedBuilderPageId && (
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-slate-250">
+        {!selectedBuilderPageId && !(activeTab === 'products' && (editingProduct || showAddProduct)) && (
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-slate-200">
             <div>
-              <span className="text-[10px] text-[#05164e] bg-[#e8ecf8] font-black uppercase py-1 px-3 rounded-full border border-[#c5d0f1]">Admin Dashboard</span>
-              <h1 className="text-2xl font-black text-slate-900 mt-2 capitalize flex items-center gap-2">
+              <span className="text-[11px] text-slate-500 font-medium block">Admin Workspace</span>
+              <h1 className="font-serif text-2xl sm:text-[26px] font-semibold text-slate-900 mt-0.5 capitalize tracking-tight flex items-center gap-2">
                 {activeTab === 'blogs' ? 'Blog Post' : activeTab === 'development' ? 'Development' : activeTab} Management Panel
               </h1>
             </div>
@@ -5057,7 +5057,7 @@ export default function AdminDashboard({
                                       {prod.status}
                                     </span>
                                   </div>
-                                  <h4 className="text-xs font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-1">
+                                  <h4 className="font-serif text-sm font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-1">
                                     {prod.title}
                                   </h4>
                                   <div className="flex items-center justify-between pt-1">
@@ -5169,7 +5169,7 @@ export default function AdminDashboard({
                                         )}
                                       </div>
                                       <div className="min-w-0">
-                                        <span className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors block truncate max-w-xs">
+                                        <span className="font-serif text-[13.5px] font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors block truncate max-w-xs">
                                           {prod.title}
                                         </span>
                                         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
