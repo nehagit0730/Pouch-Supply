@@ -3225,7 +3225,7 @@ export default function AdminDashboard({
       <main className={selectedBuilderPageId ? "w-full p-4 lg:p-6" : "flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full space-y-6 overflow-x-hidden"}>
         
         {/* Global panel header with stats glance info */}
-        {!selectedBuilderPageId && !(activeTab === 'products' && (editingProduct || showAddProduct)) && (
+        {!selectedBuilderPageId && !(activeTab === 'products' && (editingProduct || showAddProduct)) && !(activeTab === 'collections' && editingCollection) && (
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-slate-200">
             <div>
               <span className="text-[11px] text-slate-500 font-medium block">Admin Workspace</span>
@@ -4565,7 +4565,7 @@ export default function AdminDashboard({
                                       </>
                                     )}
                                   </div>
-                                  <h4 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-1">
+                                  <h4 className="font-serif text-base font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-1">
                                     {col.title}
                                   </h4>
                                   <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
@@ -4679,7 +4679,7 @@ export default function AdminDashboard({
                                         )}
                                       </div>
                                       <div className="min-w-0">
-                                        <span className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors block truncate">
+                                        <span className="font-serif text-[13.5px] font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors block truncate">
                                           {col.title}
                                         </span>
                                         <span className="text-[11px] text-slate-500 line-clamp-1 max-w-sm block">

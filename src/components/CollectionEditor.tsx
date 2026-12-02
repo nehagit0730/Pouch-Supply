@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Collection, Product } from '../types';
-import { 
-  ArrowLeft, Search, Plus, X, Image as ImageIcon, Save, Check, Globe, LayoutTemplate, 
-  HelpCircle, Sparkles, SlidersHorizontal, Trash2, ArrowUpDown, GripVertical, ChevronDown, CheckSquare, Square,
-  Eye, Cloud, ExternalLink, Copy, RefreshCw
+import {
+  ArrowLeft, Search, Plus, X, Image as ImageIcon, Save, Check, Globe,
+  FolderHeart, Trash2, ArrowUpDown, ChevronDown, Cloud, ExternalLink, Copy,
+  AlertCircle, CheckCircle2, Bold, Italic, Underline, Strikethrough, Pilcrow,
+  Code, Link2, Video, List, ListOrdered
 } from 'lucide-react';
 import ImageUploadInput from './ImageUploadInput';
+import { getActiveCurrency, formatPrice } from '../utils/currency';
 
 interface CollectionEditorProps {
-  collection: Collection | null; // null if creating a new one
+  collection: Collection | null;
   allProducts: Product[];
   onSave: (updatedCollection: Collection) => void;
   onCancel: () => void;
@@ -22,7 +24,10 @@ export default function CollectionEditor({
   onCancel,
   onDelete
 }: CollectionEditorProps) {
-  // Collection States
+  const activeCurrency = getActiveCurrency();
+  const titleInputRef = useRef<HTMLInputElement>(null);
+
+  // Collection states
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [type, setType] = useState<'Manual' | 'Smart'>('Manual');
@@ -30,15 +35,21 @@ export default function CollectionEditor({
   const [productIds, setProductIds] = useState<string[]>([]);
   const [productConditions, setProductConditions] = useState('');
 
+  // Rich text editor state
+  const [descTab, setDescTab] = useState<'write' | 'preview'>('write');
+  const [inlineEmbedType, setInlineEmbedType] = useState<'link' | 'image' | 'video' | null>(null);
+  const [inlineEmbedUrl, setInlineEmbedUrl] = useState('');
+  const [inlineEmbedLabel, setInlineEmbedLabel] = useState('');
+
   // SEO fields state
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [customSlug, setCustomSlug] = useState('');
   const [ogImage, setOgImage] = useState('');
-  const [showSeoFields, setShowSeoFields] = useState(false);
   const [seoPreviewMode, setSeoPreviewMode] = useState<'Google' | 'Social'>('Google');
+  const [showSeoFields, setShowSeoFields] = useState(false);
 
-  // Sorting and searching in-page states
+  // Sorting & filtering inside collection
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<string>('Best selling');
 
@@ -47,53 +58,30 @@ export default function CollectionEditor({
   const [pickerSearch, setPickerSearch] = useState('');
   const [pickerActiveIds, setPickerActiveIds] = useState<string[]>([]);
 
-  // Toast confirmation
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  // Feedbacks & modals
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [migratingCld, setMigratingCld] = useState(false);
 
-  const handleMigrateToCloudinary = async (targetUrl: string, isOg: boolean = false) => {
-    if (!targetUrl || targetUrl.includes('res.cloudinary.com')) return;
-    setMigratingCld(true);
-    try {
-      const res = await fetch('/api/cloudinary/upload-url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: targetUrl, folder: 'collections' })
-      });
-      const data = await res.json();
-      if (res.ok && data.secure_url) {
-        if (isOg) {
-          setOgImage(data.secure_url);
-        } else {
-          setImage(data.secure_url);
-        }
-        triggerToast('✓ Successfully uploaded image to Cloudinary CDN!');
-      } else {
-        throw new Error(data.error || 'Failed to upload to Cloudinary');
-      }
-    } catch (err: any) {
-      triggerToast('Cloudinary upload note: ' + err.message);
-    } finally {
-      setMigratingCld(false);
-    }
+  const triggerToast = (message: string, toastType: 'success' | 'error' = 'success') => {
+    setToast({ message, type: toastType });
+    setTimeout(() => setToast(null), 3200);
   };
 
-  // Initialize states from existing collection or draft blank
   useEffect(() => {
     if (collection) {
       setTitle(collection.title || '');
       setDescription(collection.description || '');
-      setType(collection.type || 'Manual');
-      setImage(collection.image || '');
+      setType(collection.type === 'Smart' || (collection.type as string) === 'Automated' ? 'Smart' : 'Manual');
+      setImage(collection.image && collection.image !== '/placeholder.png' ? collection.image : '');
       setProductIds(collection.productIds || []);
       setProductConditions(collection.productConditions || '');
       setCustomSlug(collection.slug || collection.id || '');
       setSeoTitle(collection.seoTitle || collection.title || '');
-      setSeoDescription(collection.seoDescription || collection.description || '');
-      setOgImage(collection.ogImage || collection.image || '');
+      setSeoDescription(collection.seoDescription || (collection.description || '').replace(/<[^>]*>/g, '').slice(0, 155));
+      setOgImage(collection.ogImage || (collection.image !== '/placeholder.png' ? collection.image : '') || '');
     } else {
-      // Clear for new collection creation
       setTitle('');
       setDescription('');
       setType('Manual');
@@ -105,22 +93,23 @@ export default function CollectionEditor({
       setSeoDescription('');
       setOgImage('');
     }
+    setFormError(null);
   }, [collection]);
 
-  // Handle title to slug auto-fill
   const slugify = (text: string) => {
     return text
       .toString()
       .toLowerCase()
       .trim()
-      .replace(/\s+/g, '-') // Replace spaces with -
-      .replace(/[^\w\-]+/g, '') // Remove all non-word chars
-      .replace(/\-\-+/g, '-'); // Replace multiple - with single -
+      .replace(/\s+/g, '-')
+      .replace(/[^\w\-]+/g, '')
+      .replace(/\-\-+/g, '-');
   };
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setTitle(val);
+    if (formError) setFormError(null);
     if (!collection) {
       setCustomSlug(slugify(val));
     }
@@ -132,12 +121,126 @@ export default function CollectionEditor({
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
     setDescription(val);
-    if (!seoDescription || seoDescription === description) {
-      setSeoDescription(val.slice(0, 155));
+    if (!seoDescription || seoDescription === description.replace(/<[^>]*>/g, '').slice(0, 155)) {
+      setSeoDescription(val.replace(/<[^>]*>/g, '').slice(0, 155));
     }
   };
 
-  // Open Product Picker with currently selected IDs pre-checked
+  const insertHtmlAtCursor = (snippet: string) => {
+    const textarea = document.getElementById('col-editor-desc') as HTMLTextAreaElement | null;
+    if (!textarea) {
+      setDescription(prev => prev + snippet);
+      return;
+    }
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const text = textarea.value;
+    const newText = text.substring(0, start) + snippet + text.substring(end);
+    setDescription(newText);
+
+    if (!seoDescription || seoDescription === description.replace(/<[^>]*>/g, '').slice(0, 155)) {
+      setSeoDescription(newText.replace(/<[^>]*>/g, '').slice(0, 155));
+    }
+
+    setTimeout(() => {
+      textarea.focus();
+      const cursorPos = start + snippet.length;
+      textarea.setSelectionRange(cursorPos, cursorPos);
+    }, 30);
+  };
+
+  const applyFormatting = (
+    style: 'bold' | 'italic' | 'underline' | 'strikethrough' | 'paragraph' | 'code' | 'ul' | 'ol' | 'link' | 'image' | 'video'
+  ) => {
+    if (style === 'link' || style === 'image' || style === 'video') {
+      setInlineEmbedType(prev => (prev === style ? null : style));
+      setInlineEmbedUrl('');
+      setInlineEmbedLabel('');
+      return;
+    }
+
+    const textarea = document.getElementById('col-editor-desc') as HTMLTextAreaElement | null;
+    const selectedText = textarea ? textarea.value.substring(textarea.selectionStart, textarea.selectionEnd) : '';
+
+    let replacement = '';
+    switch (style) {
+      case 'bold':
+        replacement = `<strong>${selectedText || 'bold text'}</strong>`;
+        break;
+      case 'italic':
+        replacement = `<em>${selectedText || 'italic text'}</em>`;
+        break;
+      case 'underline':
+        replacement = `<u>${selectedText || 'underlined text'}</u>`;
+        break;
+      case 'strikethrough':
+        replacement = `<s>${selectedText || 'strikethrough text'}</s>`;
+        break;
+      case 'paragraph':
+        replacement = `<p>${selectedText || 'Paragraph text'}</p>`;
+        break;
+      case 'code':
+        replacement = `<code>${selectedText || 'detail'}</code>`;
+        break;
+      case 'ul':
+        replacement = `<ul>\n  <li>${selectedText || 'Curated item'}</li>\n</ul>`;
+        break;
+      case 'ol':
+        replacement = `<ol>\n  <li>${selectedText || 'First note'}</li>\n</ol>`;
+        break;
+      default:
+        return;
+    }
+
+    insertHtmlAtCursor(replacement);
+  };
+
+  const handleConfirmInlineEmbed = (e: React.FormEvent) => {
+    e.preventDefault();
+    const url = inlineEmbedUrl.trim();
+    if (!url || !inlineEmbedType) return;
+
+    let snippet = '';
+    if (inlineEmbedType === 'link') {
+      const label = inlineEmbedLabel.trim() || url;
+      snippet = `<a href="${url}" target="_blank" rel="noopener noreferrer" class="underline font-medium">${label}</a>`;
+    } else if (inlineEmbedType === 'image') {
+      const alt = inlineEmbedLabel.trim() || 'Collection detail';
+      snippet = `<div class="my-4"><img src="${url}" alt="${alt}" class="rounded-lg border border-slate-200 max-h-72 object-contain" /></div>`;
+    } else if (inlineEmbedType === 'video') {
+      snippet = `<div class="aspect-video w-full max-w-lg bg-slate-900 rounded-lg overflow-hidden my-4"><iframe src="${url}" class="w-full h-full" frameborder="0" allowfullscreen></iframe></div>`;
+    }
+
+    insertHtmlAtCursor(snippet);
+    setInlineEmbedType(null);
+    setInlineEmbedUrl('');
+    setInlineEmbedLabel('');
+  };
+
+  const handleMigrateToCloudinary = async (targetUrl: string) => {
+    if (!targetUrl || targetUrl.includes('res.cloudinary.com')) return;
+    setMigratingCld(true);
+    try {
+      const res = await fetch('/api/cloudinary/upload-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: targetUrl, folder: 'collections' })
+      });
+      const data = await res.json();
+      if (res.ok && data.secure_url) {
+        setImage(data.secure_url);
+        triggerToast('Uploaded cover image to Cloudinary CDN');
+      } else {
+        throw new Error(data.error || 'Failed to upload to Cloudinary');
+      }
+    } catch (err: any) {
+      triggerToast('Cloudinary upload failed: ' + err.message, 'error');
+    } finally {
+      setMigratingCld(false);
+    }
+  };
+
   const handleOpenPicker = () => {
     setPickerActiveIds([...productIds]);
     setPickerSearch('');
@@ -147,68 +250,47 @@ export default function CollectionEditor({
   const handleConfirmPicker = () => {
     setProductIds([...pickerActiveIds]);
     setShowProductPicker(false);
-    triggerToast('Collection products list updated successfully.');
+    triggerToast('Linked products updated');
   };
 
-  const triggerToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3500);
-  };
-
-  // Add individual product id manually
   const handleToggleProductIdInPicker = (id: string) => {
-    if (pickerActiveIds.includes(id)) {
-      setPickerActiveIds(pickerActiveIds.filter(x => x !== id));
-    } else {
-      setPickerActiveIds([...pickerActiveIds, id]);
-    }
+    setPickerActiveIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
   };
 
   const handleRemoveProduct = (pId: string) => {
-    setProductIds(productIds.filter(id => id !== pId));
-    triggerToast('Product removed from this collection.');
+    setProductIds(prev => prev.filter(id => id !== pId));
+    triggerToast('Removed product from collection');
   };
 
-  // Get matching product objects
   const assignedProducts = allProducts.filter(p => productIds.includes(p.id));
-
-  // Perform search in collection products
   const filteredAssignedProducts = assignedProducts.filter(p => {
     const q = searchQuery.toLowerCase();
-    return p.title.toLowerCase().includes(q) || p.vendor.toLowerCase().includes(q);
+    return (
+      p.title.toLowerCase().includes(q) ||
+      (p.vendor || '').toLowerCase().includes(q) ||
+      (p.sku || '').toLowerCase().includes(q)
+    );
   });
 
-  // Apply sorting options mock ordering
-  const getSortedProducts = () => {
+  const sortedAndFilteredProducts = (() => {
     const list = [...filteredAssignedProducts];
-    if (sortBy === 'Best selling') {
-      return list; // default sequence
-    } else if (sortBy === 'Title A-Z') {
-      return list.sort((a, b) => a.title.localeCompare(b.title));
-    } else if (sortBy === 'Title Z-A') {
-      return list.sort((a, b) => b.title.localeCompare(a.title));
-    } else if (sortBy === 'Price Low-High') {
-      return list.sort((a, b) => a.price - b.price);
-    } else if (sortBy === 'Price High-Low') {
-      return list.sort((a, b) => b.price - a.price);
-    }
+    if (sortBy === 'Title A-Z') return list.sort((a, b) => a.title.localeCompare(b.title));
+    if (sortBy === 'Title Z-A') return list.sort((a, b) => b.title.localeCompare(a.title));
+    if (sortBy === 'Price Low-High') return list.sort((a, b) => a.price - b.price);
+    if (sortBy === 'Price High-Low') return list.sort((a, b) => b.price - a.price);
     return list;
-  };
+  })();
 
-  const sortedAndFilteredProducts = getSortedProducts();
-
-  // Form submission handler
   const handleSaveSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!title.trim()) {
-      alert('Please provide a collection title.');
+      setFormError('Please enter a collection title before saving.');
+      titleInputRef.current?.focus();
+      titleInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
     const finalSlug = customSlug.trim() ? slugify(customSlug) : slugify(title);
-
     const saved: Collection = {
       id: collection?.id || finalSlug || `collection-${Date.now()}`,
       title: title.trim(),
@@ -228,866 +310,953 @@ export default function CollectionEditor({
     onSave(saved);
   };
 
+  const plainDescription = description.replace(/<[^>]*>/g, '').trim();
+  const descWordCount = plainDescription ? plainDescription.split(/\s+/).filter(Boolean).length : 0;
+
   return (
-    <div className="space-y-6 font-sans text-slate-800 pb-16">
-      
-      {/* Dynamic Toast Notice */}
-      {toastMessage && (
-        <div id="toast-col-info" className="fixed bottom-5 right-5 z-55 bg-slate-900 border border-slate-700 text-white rounded-xl shadow-2xl p-4.5 flex items-center gap-3 animate-bounce">
-          <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-black">✓</div>
-          <span className="text-xs font-bold font-mono uppercase tracking-wider">{toastMessage}</span>
+    <div className="space-y-6 font-sans text-slate-900 pb-16">
+      {/* Subtle Toast */}
+      {toast && (
+        <div
+          role="status"
+          className={`fixed bottom-5 right-5 z-[120] rounded-lg border px-4 py-2.5 shadow-lg flex items-center gap-2 text-xs font-medium ${
+            toast.type === 'error'
+              ? 'bg-rose-950 text-rose-100 border-rose-800'
+              : 'bg-slate-900 text-white border-slate-700'
+          }`}
+        >
+          {toast.type === 'error' ? (
+            <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
 
-      {/* Top Breadcrumb Navigation bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div className="space-y-1.5">
-          <button
-            onClick={onCancel}
-            className="group inline-flex items-center gap-1.5 text-[11px] font-black text-slate-500 hover:text-slate-900 transition-colors uppercase tracking-widest cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Back to Collections</span>
-          </button>
-          
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400 font-mono text-xs">📋 / collections /</span>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight lowercase">
-              {title || 'untitled-collection'}
-            </h1>
+      {/* Editorial Header Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex items-center gap-2.5 text-xs text-slate-500">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="group inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 group-hover:-translate-x-0.5 transition-transform" />
+              <span>Collections</span>
+            </button>
+            <span aria-hidden="true">/</span>
+            <span>{collection ? 'Edit Curation' : 'New Curation'}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-medium text-slate-700 tabular-nums">
+              {type} · {collection?.id === 'all' ? allProducts.length : productIds.length} products
+            </span>
           </div>
+
+          <h1 className="font-serif text-2xl sm:text-[28px] font-semibold text-slate-900 tracking-tight leading-tight truncate">
+            {title.trim() || 'Untitled Curation'}
+          </h1>
         </div>
 
-        {/* Global Save Action Row */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {onDelete && collection && collection.id !== 'all' && (
             <button
-              onClick={() => {
-                setShowDeleteConfirm(true);
-              }}
-              className="py-2.5 px-3.5 border border-red-200/80 bg-red-50 text-red-650 hover:bg-red-100 hover:text-red-750 font-bold text-[10px] uppercase tracking-widest rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-              title="Delete Collection Permanently"
+              type="button"
+              onClick={() => setShowDeleteConfirm(true)}
+              className="py-2 px-3.5 border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 font-semibold text-xs rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Delete</span>
             </button>
-           )}
- 
+          )}
+
           {collection && (
             <a
-              href={`/collections/${collection.slug || collection.id}`}
+              href={`/collections/${encodeURIComponent(collection.slug || collection.id)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-2.5 px-3.5 border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-150 font-bold text-[10px] uppercase tracking-widest rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-              title="View Collection in Storefront"
+              className="py-2 px-3.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Eye className="h-3.5 w-3.5" />
-              <span>View Collection</span>
+              <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
+              <span>View Live</span>
             </a>
           )}
-           <button
-             onClick={onCancel}
-             className="py-2.5 px-4 border border-slate-250 bg-white hover:bg-slate-50 text-slate-700 font-extrabold text-[10px] uppercase tracking-widest rounded-xl transition-all cursor-pointer"
-           >
+
+          <button
+            type="button"
+            onClick={onCancel}
+            className="py-2 px-4 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+          >
             Cancel
           </button>
 
           <button
+            type="button"
             onClick={() => handleSaveSubmit()}
-            className="py-2.5 px-5 bg-[#05164e] hover:bg-[#092275] text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-sm hover:shadow"
+            className="py-2 px-5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
           >
-            <Save className="h-4 w-4" />
+            <Save className="h-3.5 w-3.5" />
             <span>Save Collection</span>
           </button>
         </div>
       </div>
 
-      {/* Main Form Fields Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Left Columns - Standard Fields & Products Management list */}
-        <div className="lg:col-span-2 space-y-6">
-          
-          {/* Card 1: Title and description fields */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
-            <div>
-              <label htmlFor="col-editor-title" className="block text-slate-700 font-extrabold text-[10.5px] uppercase tracking-widest mb-1.5">
+      {/* Inline Validation Alert */}
+      {formError && (
+        <div className="bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-medium text-rose-800 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+            <span>{formError}</span>
+          </div>
+          <button type="button" onClick={() => setFormError(null)} className="text-rose-500 hover:text-rose-800 cursor-pointer">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Main Two-Column Editorial Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN (8 cols) */}
+        <div className="lg:col-span-8 space-y-6 text-left">
+          {/* Card 1: Curation Identity & Narrative */}
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+            <div className="pb-3 border-b border-slate-100">
+              <h2 className="font-serif text-lg font-semibold text-slate-900">Curation Identity & Narrative</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Define the collection headline and editorial story presented on the storefront banner.</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="col-editor-title" className="block text-xs font-semibold text-slate-700">
                 Collection Title
               </label>
               <input
+                ref={titleInputRef}
                 id="col-editor-title"
                 type="text"
-                placeholder="e.g. paintings"
+                placeholder="e.g. Autumn / Winter Tailored Capsules"
                 required
                 value={title}
                 onChange={handleTitleChange}
-                className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-250 bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e]/20 focus:border-[#05164e] transition-all"
+                className="w-full font-serif text-lg font-medium text-slate-900 placeholder:text-slate-400 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"
               />
             </div>
 
-            <div>
-              <label htmlFor="col-editor-desc" className="block text-slate-700 font-extrabold text-[10.5px] uppercase tracking-widest mb-1.5">
-                Description
-              </label>
-              
-              {/* Rich-Text mock toolbar layout to perfectly resemble Shopify's administrative editor interface */}
-              <div className="border border-slate-250 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-[#05164e]/20 focus-within:border-[#05164e] transition-all bg-white">
-                <div className="bg-slate-50 border-b border-slate-200 p-2 flex flex-wrap gap-1 px-3.5 select-none text-slate-500">
-                  <span className="text-[10px] hover:bg-slate-200 px-1.5 py-0.5 rounded font-black cursor-pointer font-sans" title="Formatting presets">Paragraph ▾</span>
-                  <div className="h-4.5 w-[1px] bg-slate-300 mx-1 align-middle self-center" />
-                  <span className="font-extrabold hover:bg-slate-250 px-1.5 py-0.5 rounded text-xs cursor-pointer" title="Bold text">B</span>
-                  <span className="italic hover:bg-slate-250 px-1.5 py-1 rounded text-xs cursor-pointer font-serif" title="Italic text">I</span>
-                  <span className="underline hover:bg-slate-250 px-1.5 py-1 rounded text-xs cursor-pointer" title="Underline text">U</span>
-                  <span className="line-through hover:bg-slate-200 px-1.5 py-1 rounded text-xs cursor-pointer font-sans" title="Strikethrough">S ▾</span>
-                  <div className="h-4.5 w-[1px] bg-slate-300 mx-1 align-middle self-center" />
-                  <span className="hover:bg-slate-200 px-1.5 py-0.5 rounded text-[11px] font-mono cursor-pointer" title="Insert Monospace inline code">&lt;&gt;</span>
-                  <span className="hover:bg-slate-200 px-1.5 py-0.5 rounded text-xs cursor-pointer" title="Add web redirection link">🔗</span>
-                  <span className="hover:bg-slate-200 px-1.5 py-0.5 rounded text-xs cursor-pointer" title="Insert media image">🖼️</span>
-                  <span className="hover:bg-slate-200 px-1.5 py-0.5 rounded text-xs cursor-pointer" title="Insert YouTube video clip">🎥</span>
-                  <div className="h-4.5 w-[1px] bg-slate-300 mx-1 align-middle self-center" />
-                  <span className="hover:bg-slate-200 px-2 py-0.5 rounded text-xs cursor-pointer" title="Bullet Lists">☰</span>
-                  <span className="hover:bg-slate-200 px-2 py-0.5 rounded text-xs cursor-pointer" title="Numbered Lists">🔢</span>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="col-editor-desc" className="block text-xs font-semibold text-slate-700">
+                  Editorial Description
+                </label>
+
+                <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/70">
+                  <button
+                    type="button"
+                    onClick={() => setDescTab('write')}
+                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                      descTab === 'write' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Write
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDescTab('preview')}
+                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                      descTab === 'preview' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Preview
+                  </button>
                 </div>
-                <textarea
-                  id="col-editor-desc"
-                  placeholder="Tell customers about the exquisite products inside this custom collection..."
-                  value={description}
-                  onChange={handleDescriptionChange}
-                  className="w-full text-xs font-medium px-4 py-3.5 bg-white focus:outline-none h-36 resize-y leading-relaxed text-slate-700"
-                />
               </div>
+
+              {descTab === 'write' ? (
+                <div className="border border-slate-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-slate-900/10 focus-within:border-slate-400 transition-all bg-white">
+                  <div className="bg-slate-50/80 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center gap-1 select-none text-slate-600">
+                    <button
+                      type="button"
+                      onClick={() => applyFormatting('paragraph')}
+                      className="p-1.5 hover:bg-slate-200/70 rounded-md cursor-pointer"
+                      title="Paragraph"
+                    >
+                      <Pilcrow className="h-3.5 w-3.5" />
+                    </button>
+                    <div className="h-4 w-px bg-slate-200 mx-1" />
+                    <button type="button" onClick={() => applyFormatting('bold')} className="p-1.5 hover:bg-slate-200/70 rounded-md cursor-pointer" title="Bold">
+                      <Bold className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => applyFormatting('italic')} className="p-1.5 hover:bg-slate-200/70 rounded-md cursor-pointer" title="Italic">
+                      <Italic className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => applyFormatting('underline')} className="p-1.5 hover:bg-slate-200/70 rounded-md cursor-pointer" title="Underline">
+                      <Underline className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => applyFormatting('strikethrough')} className="p-1.5 hover:bg-slate-200/70 rounded-md cursor-pointer" title="Strikethrough">
+                      <Strikethrough className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => applyFormatting('code')} className="p-1.5 hover:bg-slate-200/70 rounded-md cursor-pointer" title="Code">
+                      <Code className="h-3.5 w-3.5" />
+                    </button>
+                    <div className="h-4 w-px bg-slate-200 mx-1" />
+                    <button type="button" onClick={() => applyFormatting('ul')} className="p-1.5 hover:bg-slate-200/70 rounded-md cursor-pointer" title="Bullet list">
+                      <List className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => applyFormatting('ol')} className="p-1.5 hover:bg-slate-200/70 rounded-md cursor-pointer" title="Numbered list">
+                      <ListOrdered className="h-3.5 w-3.5" />
+                    </button>
+                    <div className="h-4 w-px bg-slate-200 mx-1" />
+                    <button
+                      type="button"
+                      onClick={() => applyFormatting('link')}
+                      className={`px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium ${
+                        inlineEmbedType === 'link' ? 'bg-slate-900 text-white' : 'hover:bg-slate-200/70'
+                      }`}
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      <span>Link</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyFormatting('image')}
+                      className={`px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium ${
+                        inlineEmbedType === 'image' ? 'bg-slate-900 text-white' : 'hover:bg-slate-200/70'
+                      }`}
+                    >
+                      <ImageIcon className="h-3.5 w-3.5" />
+                      <span>Image</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyFormatting('video')}
+                      className={`px-2 py-1 rounded-md cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium ${
+                        inlineEmbedType === 'video' ? 'bg-slate-900 text-white' : 'hover:bg-slate-200/70'
+                      }`}
+                    >
+                      <Video className="h-3.5 w-3.5" />
+                      <span>Video</span>
+                    </button>
+                  </div>
+
+                  {inlineEmbedType && (
+                    <form onSubmit={handleConfirmInlineEmbed} className="bg-slate-50 border-b border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center gap-2">
+                      <input
+                        type="url"
+                        required
+                        value={inlineEmbedUrl}
+                        onChange={(e) => setInlineEmbedUrl(e.target.value)}
+                        placeholder={
+                          inlineEmbedType === 'link'
+                            ? 'https://example.com'
+                            : inlineEmbedType === 'image'
+                            ? 'Paste image URL...'
+                            : 'Paste YouTube embed URL...'
+                        }
+                        className="flex-1 min-w-[180px] text-xs px-2.5 py-1.5 border border-slate-200 rounded-md bg-white focus:outline-none"
+                      />
+                      {inlineEmbedType !== 'video' && (
+                        <input
+                          type="text"
+                          value={inlineEmbedLabel}
+                          onChange={(e) => setInlineEmbedLabel(e.target.value)}
+                          placeholder={inlineEmbedType === 'link' ? 'Link text (optional)' : 'Alt text (optional)'}
+                          className="w-40 text-xs px-2.5 py-1.5 border border-slate-200 rounded-md bg-white focus:outline-none"
+                        />
+                      )}
+                      <button type="submit" className="px-3 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-md cursor-pointer">
+                        Insert
+                      </button>
+                      <button type="button" onClick={() => setInlineEmbedType(null)} className="px-2 py-1.5 text-xs text-slate-500 hover:text-slate-800 cursor-pointer">
+                        Cancel
+                      </button>
+                    </form>
+                  )}
+
+                  <textarea
+                    id="col-editor-desc"
+                    placeholder="Introduce this seasonal edit, material story, and curated styling notes..."
+                    value={description}
+                    onChange={handleDescriptionChange}
+                    className="w-full text-[13.5px] px-4 py-3.5 bg-white focus:outline-none h-40 resize-y leading-relaxed text-slate-800"
+                  />
+
+                  <div className="px-4 py-2 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+                    <span>Supports rich HTML formatting</span>
+                    <span>{descWordCount} words · {description.length} characters</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="border border-slate-200 rounded-lg bg-slate-50/50 p-5 min-h-[12rem]">
+                  {description.trim() ? (
+                    <div
+                      className="text-sm text-slate-700 leading-relaxed space-y-3 prose prose-slate max-w-none break-words"
+                      dangerouslySetInnerHTML={{ __html: description }}
+                    />
+                  ) : (
+                    <p className="font-editorial italic text-base text-slate-400">
+                      Nothing written yet — switch to Write to author a collection introduction.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Card 2: Manual assigned products listing manager */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">
-            <div className="flex items-center justify-between">
-              <h2 className="text-slate-750 font-black text-xs uppercase tracking-wider flex items-center gap-1.5">
-                <span>Products List</span>
-                <span className="bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 rounded text-[10px] font-mono tracking-normal leading-none font-bold">
-                  {productIds.length} Linked
-                </span>
-              </h2>
-              
-              <div className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-mono">Manual Insertion</span>
+          {/* Card 2: Linked Products */}
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h2 className="font-serif text-lg font-semibold text-slate-900">Curated Pieces</h2>
+                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                  {productIds.length} {productIds.length === 1 ? 'product' : 'products'} linked to this collection
+                </p>
               </div>
+
+              <button
+                type="button"
+                onClick={handleOpenPicker}
+                className="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Browse Products</span>
+              </button>
             </div>
 
-            {/* In-page search combined with sorting and browse action */}
             <div className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <Search className="h-3.5 w-3.5" />
-                </div>
+                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Search linked collection products..."
+                  placeholder="Filter linked pieces by title, vendor, or SKU..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full text-xs pl-9 pr-4 py-2.5 rounded-xl border border-slate-250 bg-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
+                  className="w-full text-xs pl-9 pr-14 py-2 rounded-lg border border-slate-200 bg-slate-50/70 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400"
                 />
                 {searchQuery && (
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 text-xs"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
                   >
                     Clear
                   </button>
                 )}
               </div>
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={handleOpenPicker}
-                  className="bg-white hover:bg-slate-55 border border-slate-350 text-slate-705 px-4.5 py-2.5 font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
+              <div className="relative shrink-0">
+                <ArrowUpDown className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="pl-8 pr-8 py-2 text-xs font-medium border border-slate-200 bg-slate-50/70 rounded-lg focus:outline-none cursor-pointer appearance-none"
                 >
-                  <Plus className="h-4 w-4" />
-                  <span>Browse</span>
-                </button>
-
-                <div className="relative shrink-0">
-                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
-                    <ArrowUpDown className="h-3 w-3" />
-                  </div>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="pl-8 pr-8 py-2.5 text-xs font-bold border border-slate-350 bg-white rounded-xl focus:outline-none cursor-pointer appearance-none"
-                  >
-                    <option value="Best selling">Best selling</option>
-                    <option value="Title A-Z">Title: A-Z</option>
-                    <option value="Title Z-A">Title: Z-A</option>
-                    <option value="Price Low-High">Price: Low-High</option>
-                    <option value="Price High-Low">Price: High-Low</option>
-                  </select>
-                  <div className="absolute inset-y-0 right-2.5 flex items-center pointer-events-none text-slate-500">
-                    <ChevronDown className="h-3 w-3" />
-                  </div>
-                </div>
+                  <option value="Best selling">Best selling</option>
+                  <option value="Title A-Z">Title: A-Z</option>
+                  <option value="Title Z-A">Title: Z-A</option>
+                  <option value="Price Low-High">Price: Low-High</option>
+                  <option value="Price High-Low">Price: High-Low</option>
+                </select>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
 
-            {/* Linked products table/list rows */}
             {sortedAndFilteredProducts.length > 0 ? (
-              <div className="border border-slate-150 rounded-xl overflow-hidden bg-white">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 text-slate-450 uppercase font-bold text-[8.5px] tracking-wider border-b border-slate-150 font-mono">
-                      <th className="py-2.5 px-3.5 w-12 text-center">Index</th>
-                      <th className="py-2.5 px-2">Image</th>
-                      <th className="py-2.5 px-3">Title Details</th>
-                      <th className="py-2.5 px-3 w-32">Vendor</th>
-                      <th className="py-2.5 px-3 w-24">Status</th>
-                      <th className="py-2.5 px-3 w-20 text-center">Price</th>
-                      <th className="py-2.5 px-3.5 w-12 text-center">Remove</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-700">
-                    {sortedAndFilteredProducts.map((p, pIdx) => (
-                      <tr key={p.id} className="hover:bg-slate-50/60 transition-colors group">
-                        <td className="py-3 px-3.5 text-center font-mono text-[10px] text-slate-400 font-bold">
-                          {pIdx + 1}.
-                        </td>
-                        <td className="py-3 px-2">
-                          <div className="h-10 w-10 border border-slate-150 rounded-lg overflow-hidden bg-slate-50 flex items-center justify-center p-0.5">
-                            <img src={p.image} className="h-full w-full object-cover" alt="" referrerPolicy="no-referrer" />
-                          </div>
-                        </td>
-                        <td className="py-3 px-3">
-                          <span className="font-extrabold text-[11.5px] text-slate-850 block group-hover:text-indigo-650 transition-colors uppercase tracking-tight">{p.title}</span>
-                          <span className="text-[9px] text-slate-400 uppercase tracking-widest font-mono select-all">SKU: {p.sku || p.id}</span>
-                        </td>
-                        <td className="py-3 px-3 text-[11.5px] font-bold text-slate-500 uppercase">
-                          {p.vendor}
-                        </td>
-                        <td className="py-3 px-3">
-                          <span className={`inline-block text-[8.5px] font-black uppercase tracking-widest py-0.5 px-2.5 rounded-full border ${
-                            p.status === 'Active' 
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-150' 
-                              : p.status === 'Draft' 
-                                ? 'bg-amber-50 text-amber-700 border-amber-150'
-                                : 'bg-slate-50 text-slate-500 border-slate-200'
-                          }`}>
-                            {p.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-xs pr-4">
-                          £{p.price.toFixed(2)}
-                        </td>
-                        <td className="py-3 px-3.5 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveProduct(p.id)}
-                            className="p-1 px-2.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-150 cursor-pointer transition-all"
-                            title="De-link product from collection"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </td>
+              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 font-semibold">
+                        <th className="py-2.5 px-4 w-10 text-center">#</th>
+                        <th className="py-2.5 px-3">Product</th>
+                        <th className="py-2.5 px-3">Brand</th>
+                        <th className="py-2.5 px-3">Status</th>
+                        <th className="py-2.5 px-3 text-right">Price</th>
+                        <th className="py-2.5 px-4 text-right">Remove</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {sortedAndFilteredProducts.map((p, pIdx) => (
+                        <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3 px-4 text-center font-mono text-[11px] text-slate-400 tabular-nums">
+                            {pIdx + 1}
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="flex items-center gap-3 min-w-[200px]">
+                              <div className="h-10 w-10 border border-slate-200 rounded-lg overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
+                                {p.image ? (
+                                  <img src={p.image} className="h-full w-full object-cover" alt={p.title} referrerPolicy="no-referrer" />
+                                ) : (
+                                  <ImageIcon className="h-4 w-4 text-slate-400" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <span className="font-serif text-[13px] font-semibold text-slate-900 block truncate max-w-xs">
+                                  {p.title}
+                                </span>
+                                <span className="text-[10.5px] text-slate-400 font-mono">
+                                  {p.sku || p.id}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 whitespace-nowrap">{p.vendor || 'Atelier'}</td>
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <span className={`font-medium ${p.status === 'Active' ? 'text-emerald-700' : 'text-slate-500'}`}>
+                              {p.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                            {formatPrice(p.price, activeCurrency.code)}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveProduct(p.id)}
+                              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+                              title="Remove from collection"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ) : (
-              <div className="py-12 border border-dashed border-slate-300 rounded-2xl bg-slate-50/50 text-center space-y-3 p-6">
-                <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
-                  <LayoutTemplate className="h-5 w-5" />
-                </div>
+              <div className="py-10 border border-dashed border-slate-200 rounded-xl bg-slate-50/40 text-center space-y-2.5 px-6">
+                <FolderHeart className="h-6 w-6 text-slate-400 mx-auto" />
                 <div className="space-y-1 max-w-sm mx-auto">
-                  <p className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">No Linked Products</p>
-                  <p className="text-[10px] text-slate-400 leading-relaxed">This selection carries zero active items. Use "Browse" to insert manual merchandise cans into lists.</p>
+                  <p className="font-serif text-sm font-semibold text-slate-800">No Products Linked Yet</p>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Browse your catalog to assign garments and accessories to this collection.
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleOpenPicker}
-                  className="bg-slate-900 hover:bg-indigo-650 text-white font-extrabold text-[10px] py-1.5 px-4 rounded-xl cursor-pointer uppercase tracking-widest transition-colors shadow-xs"
+                  className="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs py-2 px-4 rounded-lg cursor-pointer transition-colors"
                 >
-                  Add Product Bags
+                  Select Products
                 </button>
               </div>
             )}
           </div>
 
-          {/* Card 3: SEO Configuration & Social Media previews */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-6 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-100">
-              <div className="space-y-0.5">
-                <h3 className="font-extrabold text-slate-850 text-xs sm:text-xs uppercase tracking-wide flex items-center gap-1.5">
-                  <Globe className="h-4 w-4 text-emerald-600" />
-                  <span>SEO & Social Rich Snippets Configuration</span>
-                </h3>
-                <p className="text-[10.5px] text-slate-400">Configure search result previews and dynamic social card configurations.</p>
+          {/* Card 3: Search & Social Preview */}
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <Globe className="h-4 w-4 text-slate-500" />
+                <div>
+                  <h2 className="font-serif text-lg font-semibold text-slate-900">Search & Social Preview</h2>
+                  <p className="text-xs text-slate-500">Customize search engine listing text and Open Graph share image.</p>
+                </div>
               </div>
 
-              {/* Dynamic Preview tab togglers */}
-              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200/60 max-w-fit self-start sm:self-center select-none">
+              <div className="flex items-center gap-2">
+                <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/70">
+                  {(['Google', 'Social'] as const).map(mode => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setSeoPreviewMode(mode)}
+                      className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                        seoPreviewMode === mode ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setSeoPreviewMode('Google')}
-                  className={`text-[9.5px] font-bold py-1 px-2.5 rounded transition-all cursor-pointer ${
-                    seoPreviewMode === 'Google'
-                      ? 'bg-white text-slate-800 shadow-3xs font-extrabold border border-slate-200/20'
-                      : 'text-slate-500 hover:text-slate-850'
-                  }`}
+                  onClick={() => setShowSeoFields(!showSeoFields)}
+                  className="text-xs font-semibold text-slate-700 hover:text-slate-900 underline underline-offset-4 cursor-pointer ml-1"
                 >
-                  Google Snippet
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSeoPreviewMode('Social')}
-                  className={`text-[9.5px] font-bold py-1 px-2.5 rounded transition-all cursor-pointer ${
-                    seoPreviewMode === 'Social'
-                      ? 'bg-white text-slate-800 shadow-3xs font-extrabold border border-slate-200/20'
-                      : 'text-slate-500 hover:text-slate-850'
-                  }`}
-                >
-                  Social OG Card
+                  {showSeoFields ? 'Hide fields' : 'Edit SEO'}
                 </button>
               </div>
             </div>
 
-            {/* Display Rich Snippet Preview Card based on active tab state */}
-            <div className="space-y-2">
-              <span className="text-[9.5px] font-black text-slate-400 uppercase tracking-widest block font-mono">
-                {seoPreviewMode === 'Google' ? '🌐 Live Google Desktop Preview' : '💬 Facebook & Twitter Share Preview'}
-              </span>
-
-              {seoPreviewMode === 'Google' ? (
-                /* Search Engine Result Snippet simulation */
-                <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-1 text-left font-serif leading-none select-none max-w-xl">
-                  <span className="text-neutral-400 font-sans text-[10.5px] block truncate font-medium">https://store.in/collections/{customSlug || slugify(title || 'untitled')}</span>
-                  <span className="text-[#1a0dab] font-sans text-sm block hover:underline cursor-pointer font-extrabold leading-tight">
-                    {seoTitle || title || 'Untitled Custom Collection'}
+            {seoPreviewMode === 'Google' ? (
+              <div className="bg-slate-50/70 border border-slate-200 p-4 rounded-xl space-y-1 max-w-2xl">
+                <span className="text-slate-500 font-mono text-[11px] block truncate">
+                  {window.location.origin}/collections/{customSlug || slugify(title || 'untitled')}
+                </span>
+                <span className="text-[#1a0dab] font-serif text-base block font-semibold leading-snug">
+                  {seoTitle || title || 'Untitled Curation'}
+                </span>
+                <p className="text-slate-600 text-xs leading-relaxed line-clamp-2">
+                  {seoDescription || plainDescription || 'Explore curated luxury garments, architectural tailoring, and seasonal atelier capsules.'}
+                </p>
+              </div>
+            ) : (
+              <div className="border border-slate-200 rounded-xl overflow-hidden max-w-md bg-white">
+                <div className="aspect-[1.91/1] bg-slate-100 overflow-hidden flex items-center justify-center">
+                  {(ogImage || image) ? (
+                    <img src={ogImage || image} className="w-full h-full object-cover" alt="Social preview" referrerPolicy="no-referrer" />
+                  ) : (
+                    <div className="text-center text-slate-400 p-6 space-y-1.5">
+                      <ImageIcon className="h-7 w-7 mx-auto" />
+                      <p className="text-xs">No Open Graph image selected</p>
+                    </div>
+                  )}
+                </div>
+                <div className="p-3.5 bg-slate-50/60 border-t border-slate-100 space-y-1">
+                  <span className="text-[11px] font-mono text-slate-400 block truncate">
+                    /collections/{customSlug || slugify(title || 'untitled')}
                   </span>
-                  <p className="text-[#3c4043] font-sans text-[11.5px] leading-relaxed pt-1 select-all h-[40px] line-clamp-2">
-                    {seoDescription || description || 'Explore our curated collections of premium contemporary fashion, architectural tailoring, and sustainably crafted pieces.'}
+                  <h4 className="font-serif text-sm font-semibold text-slate-900 line-clamp-1">
+                    {seoTitle || title || 'Untitled Curation'}
+                  </h4>
+                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    {seoDescription || plainDescription || 'Explore curated luxury garments and seasonal atelier capsules.'}
                   </p>
                 </div>
-              ) : (
-                /* Interactive social share card preview */
-                <div className="border border-slate-200 rounded-xl overflow-hidden shadow-3xs bg-white text-left font-sans text-xs max-w-xl select-none leading-normal">
-                  <div className="aspect-[1.91/1] w-full bg-slate-100 relative border-b border-slate-150 overflow-hidden flex items-center justify-center">
-                    {(ogImage || image) ? (
-                      <img src={ogImage || image} className="w-full h-full object-cover" alt="OG Cover" referrerPolicy="no-referrer" />
-                    ) : (
-                      <div className="text-center text-slate-400 p-6 space-y-2">
-                        <ImageIcon className="h-8 w-8 mx-auto text-slate-350 stroke-1" />
-                        <p className="text-[9px] font-black uppercase tracking-wider text-slate-450">No Cover or OG Image Selected</p>
-                      </div>
-                    )}
-                    <div className="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-xs text-white text-[8.5px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded">
-                      Open Graph Image
-                    </div>
-                  </div>
-                  <div className="p-3 bg-[#f2f3f5] space-y-1">
-                    <span className="text-[9px] text-slate-450 uppercase tracking-widest block font-bold font-mono">STORE.IN</span>
-                    <h4 className="font-extrabold text-[12px] text-slate-800 line-clamp-1 uppercase tracking-tight">
-                      {seoTitle || title || 'Untitled Custom Collection'}
-                    </h4>
-                    <p className="text-[10.5px] text-slate-500 line-clamp-2 font-medium leading-relaxed">
-                      {seoDescription || description || 'Explore our curated collections of premium contemporary fashion, architectural tailoring, and sustainably crafted pieces.'}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Inputs Panel */}
-            <div className="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-              
-              {/* Left Column inputs */}
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between items-center mb-1.5">
-                    <label htmlFor="seo-field-title" className="block text-slate-700 font-extrabold uppercase tracking-wider text-[9.5px]">
-                      Search Meta Title
-                    </label>
-                    <span className={`text-[8.5px] font-mono font-bold ${
-                      seoTitle.length > 60 ? 'text-amber-600' : seoTitle.length >= 30 ? 'text-emerald-600' : 'text-slate-400'
-                    }`}>
-                      {seoTitle.length} / 75 chars
-                    </span>
-                  </div>
-                  <input
-                    id="seo-field-title"
-                    type="text"
-                    maxLength={75}
-                    value={seoTitle}
-                    onChange={(e) => setSeoTitle(e.target.value)}
-                    placeholder="e.g. Autumn / Winter Capsule | Curated Collection"
-                    className="w-full text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-250 bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e]/20 focus:border-[#05164e] transition-all"
-                  />
-                  <p className="text-[9px] text-slate-400 leading-normal mt-1">Recommended title length is between 30 and 60 characters for optimal results in desktop search results.</p>
-                </div>
-
-                <div>
-                  <div className="flex justify-between items-center mb-1.5">
-                    <label htmlFor="seo-field-desc" className="block text-slate-700 font-extrabold uppercase tracking-wider text-[9.5px]">
-                      Search Meta Description
-                    </label>
-                    <span className={`text-[8.5px] font-mono font-bold ${
-                      seoDescription.length > 160 ? 'text-amber-600' : seoDescription.length >= 120 ? 'text-emerald-600' : 'text-slate-400'
-                    }`}>
-                      {seoDescription.length} / 320 chars
-                    </span>
-                  </div>
-                  <textarea
-                    id="seo-field-desc"
-                    value={seoDescription}
-                    onChange={(e) => setSeoDescription(e.target.value)}
-                    maxLength={320}
-                    placeholder="Enter meta description that summarizes the collection products..."
-                    className="w-full text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-250 bg-white focus:outline-none focus:ring-2 focus:ring-[#05164e]/20 focus:border-[#05164e] transition-all h-24 leading-normal resize-y"
-                  />
-                  <p className="text-[9px] text-slate-400 leading-normal mt-1">Provide helpful search summaries. Ideal volume ranges between 120 and 160 characters to avoid snippet truncation.</p>
-                </div>
               </div>
+            )}
 
-              {/* Right Column inputs */}
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="seo-field-slug" className="block text-slate-700 font-extrabold uppercase tracking-wider text-[9.5px] mb-1.5">
-                    URL Handle (Slug)
-                  </label>
-                  <div className="flex items-center rounded-xl overflow-hidden bg-slate-50 border border-slate-250 focus-within:ring-2 focus-within:ring-[#05164e]/20 focus-within:border-[#05164e] transition-all">
-                    <span className="bg-slate-100 px-3 py-2.5 text-slate-450 border-r border-slate-250 font-mono text-[9.5px]/none flex items-center h-full select-none">/collections/</span>
+            {showSeoFields && (
+              <div className="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between items-center text-xs">
+                      <label htmlFor="seo-field-title" className="font-medium text-slate-700">Search Meta Title</label>
+                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">{seoTitle.length}/75</span>
+                    </div>
                     <input
-                      id="seo-field-slug"
+                      id="seo-field-title"
                       type="text"
-                      value={customSlug}
-                      onChange={(e) => setCustomSlug(slugify(e.target.value))}
-                      placeholder="e.g. paintings"
-                      className="w-full px-4 py-2 bg-white text-xs font-semibold font-mono focus:outline-none h-full"
+                      maxLength={75}
+                      value={seoTitle}
+                      onChange={(e) => setSeoTitle(e.target.value)}
+                      placeholder="Collection SEO title..."
+                      className="w-full text-xs px-3.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
                     />
                   </div>
-                  <p className="text-[9px] text-slate-400 leading-normal mt-1">The handle represents the URL folder hierarchy. Changing handles may require setting up redirection loops.</p>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between items-center text-xs">
+                      <label htmlFor="seo-field-desc" className="font-medium text-slate-700">Meta Description</label>
+                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">{seoDescription.length}/320</span>
+                    </div>
+                    <textarea
+                      id="seo-field-desc"
+                      value={seoDescription}
+                      onChange={(e) => setSeoDescription(e.target.value)}
+                      maxLength={320}
+                      placeholder="Concise summary for search engines..."
+                      className="w-full text-xs px-3.5 py-2 border border-slate-200 rounded-lg h-24 focus:outline-none focus:border-slate-400 resize-y"
+                    />
+                  </div>
                 </div>
 
-                {/* Open Graph Image configuration section */}
-                <div className="space-y-2.5 bg-slate-50/65 p-3.5 border border-slate-205 rounded-xl">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-slate-700 font-extrabold uppercase tracking-wider text-[9.5px]">
-                      Open Graph Image (Social Link)
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="seo-field-slug" className="block text-xs font-medium text-slate-700">
+                      URL Handle
                     </label>
-                    
-                    {/* Main Image Synchronization Button */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (image) {
-                          setOgImage(image);
-                          triggerToast('Copied Main Collection image to Open Graph image.');
-                        } else {
-                          triggerToast('Please upload or set a collection cover image first.');
-                        }
-                      }}
-                      className="text-[9px] bg-[#05164e]/10 hover:bg-[#05164e]/25 text-[#05164e] border border-[#05164e]/20 rounded px-2 py-0.5 font-bold transition-all cursor-pointer inline-flex items-center gap-0.5"
-                    >
-                      <span>⚡ Sync Collection Cover</span>
-                    </button>
+                    <div className="flex items-center rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
+                      <span className="px-3 py-2 text-slate-500 border-r border-slate-200 font-mono text-xs select-none">/collections/</span>
+                      <input
+                        id="seo-field-slug"
+                        type="text"
+                        value={customSlug}
+                        onChange={(e) => setCustomSlug(slugify(e.target.value))}
+                        placeholder="collection-slug"
+                        className="w-full px-3 py-2 bg-white text-xs font-mono focus:outline-none"
+                      />
+                    </div>
                   </div>
 
-                  <ImageUploadInput
-                    label="OG Branding Asset (1200x630px)"
-                    value={ogImage}
-                    onChange={(url) => {
-                      setOgImage(url);
-                      triggerToast('Open Graph Image updated successfully.');
-                    }}
-                    placeholder="Enter social thumbnail URL or upload image..."
-                  />
-                  <p className="text-[9px] text-slate-400 leading-normal">
-                    This thumbnail represents the collection when shared on public feed timelines. Recommended size is 1200 x 630 pixels.
-                  </p>
+                  <div className="space-y-2 p-3.5 bg-slate-50/70 border border-slate-200 rounded-xl">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-medium text-slate-700">Social Share Image</label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (image) {
+                            setOgImage(image);
+                            triggerToast('Synced social image with collection cover');
+                          } else {
+                            triggerToast('Set a collection cover image first', 'error');
+                          }
+                        }}
+                        className="text-[11px] font-semibold text-slate-700 hover:text-slate-900 underline cursor-pointer"
+                      >
+                        Use cover image
+                      </button>
+                    </div>
+                    <ImageUploadInput
+                      label="OG Image (1200x630)"
+                      value={ogImage}
+                      onChange={(url) => {
+                        setOgImage(url);
+                        triggerToast('Updated social image');
+                      }}
+                      placeholder="Paste social image URL or upload..."
+                    />
+                  </div>
                 </div>
-
               </div>
-
-            </div>
-
+            )}
           </div>
         </div>
 
-        {/* Right Columns: Sidebar Publishing, Visual Banner Cover Asset & Template presets */}
-        <div className="space-y-6">
-          
-          {/* Sidebar block 1: Publishing Sales channels */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-            <div className="flex justify-between items-center pb-2 border-b border-indigo-50/50">
-              <h3 className="font-extrabold text-slate-805 text-[10.5px] uppercase tracking-widest">Publishing Channels</h3>
-              <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest hover:underline cursor-pointer">Manage</span>
+        {/* RIGHT SIDEBAR (4 cols) */}
+        <div className="lg:col-span-4 space-y-6 text-left">
+          {/* Live Collection Banner Preview */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-base font-semibold text-slate-900">Storefront Banner</h3>
+              <span className="text-[11px] text-slate-400">Live Preview</span>
             </div>
 
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-sm" />
-                <span>Online Store Portal</span>
+            <div className="aspect-16/10 rounded-xl overflow-hidden bg-slate-900 relative border border-slate-200">
+              {image ? (
+                <img
+                  src={image}
+                  alt={title || 'Collection banner'}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-4 flex flex-col justify-end text-white">
+                <span className="font-editorial italic text-sm text-[#dec196]">
+                  {type} Collection · {collection?.id === 'all' ? allProducts.length : productIds.length} Pieces
+                </span>
+                <h4 className="font-serif text-lg font-semibold leading-snug line-clamp-1 mt-0.5">
+                  {title.trim() || 'Untitled Curation'}
+                </h4>
               </div>
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-                <span className="h-2 w-2 rounded-full bg-slate-400 shadow-sm" />
-                <span>Point of Sales Registers</span>
-              </div>
-            </div>
-
-            {/* Warning notify box */}
-            <div className="bg-[#cbdcf7]/25 border border-indigo-150 rounded-xl p-3 text-[10.5px] leading-normal text-slate-600/90 text-left font-sans space-y-1 select-none">
-              <p>🛈 To add this collection to your online store's navigation, you need to update your menu layouts.</p>
-              <button type="button" className="text-indigo-650 hover:text-indigo-850 hover:underline font-bold">Update navigation menus</button>
             </div>
           </div>
 
-          {/* Sidebar block 2: Image asset selection */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-            <div className="flex justify-between items-center pb-2 border-b border-indigo-50/50">
-              <div className="flex items-center gap-1.5">
-                <h3 className="font-extrabold text-slate-805 text-[10.5px] uppercase tracking-widest">Collection Image</h3>
-                {image && image.includes('res.cloudinary.com') && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] font-bold bg-sky-100 text-sky-800">
-                    <Cloud className="w-2.5 h-2.5 text-sky-600" /> CDN
+          {/* Collection Cover Image */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="font-serif text-base font-semibold text-slate-900">Cover Media</h3>
+              {image && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImage('');
+                    triggerToast('Cleared cover image');
+                  }}
+                  className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <ImageUploadInput
+              label="Featured Visual"
+              value={image}
+              onChange={(res) => {
+                setImage(res);
+                triggerToast(res.includes('res.cloudinary.com') ? 'Uploaded to Cloudinary CDN' : 'Cover visual updated');
+              }}
+              placeholder="Paste cover image URL or upload..."
+            />
+
+            {image && (
+              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500 font-medium">Storage</span>
+                  <span className="font-semibold text-slate-700">
+                    {image.includes('res.cloudinary.com')
+                      ? 'Cloudinary CDN'
+                      : image.startsWith('/api/images/')
+                      ? 'Database Stored'
+                      : 'External URL'}
                   </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-md border border-slate-200 text-[11px] font-mono">
+                  <span className="truncate flex-1 text-slate-600" title={image}>{image}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(image);
+                      triggerToast('Copied image URL');
+                    }}
+                    className="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-slate-900 cursor-pointer shrink-0"
+                    title="Copy URL"
+                  >
+                    <Copy className="w-3 h-3" />
+                  </button>
+                  <a
+                    href={image}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-slate-900 shrink-0"
+                    title="Open image in new tab"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+
+                {!image.includes('res.cloudinary.com') && (
+                  <button
+                    type="button"
+                    disabled={migratingCld}
+                    onClick={() => handleMigrateToCloudinary(image)}
+                    className="w-full py-1.5 px-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Cloud className="w-3.5 h-3.5 text-slate-500" />
+                    <span>{migratingCld ? 'Uploading to CDN...' : 'Move to Cloudinary CDN'}</span>
+                  </button>
                 )}
               </div>
-              
-              {image && (
-                <div className="relative">
-                  <select 
-                    onChange={(e) => {
-                      if (e.target.value === 'remove') {
-                        setImage('');
-                        triggerToast('Cover image cleared.');
-                      }
-                      e.target.value = ''; // Reset select
-                    }}
-                    className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-wider bg-transparent cursor-pointer focus:outline-none appearance-none pr-3"
-                  >
-                    <option value="">Edit ▾</option>
-                    <option value="remove">Remove image</option>
-                  </select>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-3 text-center">
-              <ImageUploadInput
-                label="Featured Cover visual"
-                value={image}
-                onChange={(res) => {
-                  setImage(res);
-                  if (res.includes('res.cloudinary.com')) {
-                    triggerToast('✓ Collection cover uploaded to Cloudinary CDN!');
-                  } else {
-                    triggerToast('Featured image updated.');
-                  }
-                }}
-                placeholder="Or specify cover URL link..."
-              />
-
-              {/* Cloudinary CDN Indicator & Migration Helper */}
-              {image && (
-                <div className="p-2.5 rounded-xl border text-left text-xs space-y-1.5 bg-slate-50/70 border-slate-200">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Asset Storage:</span>
-                    {image.includes('res.cloudinary.com') ? (
-                      <span className="inline-flex items-center gap-1 text-[9px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
-                        <Cloud className="w-3 h-3 text-sky-600" />
-                        <span>Cloudinary CDN Active</span>
-                      </span>
-                    ) : image.startsWith('/api/images/') ? (
-                      <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        <span>Database Stored</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[9px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                        <ExternalLink className="w-2.5 h-2.5" />
-                        <span>External Web URL</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* URL display & copy bar */}
-                  <div className="flex items-center gap-1 bg-white p-1.5 rounded-lg border border-slate-200 text-[10px] font-mono">
-                    <span className="truncate flex-1 text-slate-600" title={image}>{image}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(image);
-                        triggerToast('Copied image URL to clipboard!');
-                      }}
-                      className="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"
-                      title="Copy URL"
-                    >
-                      <Copy className="w-3 h-3" />
-                    </button>
-                    <a
-                      href={image}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"
-                      title="Open full size image"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-
-                  {/* If not yet on Cloudinary, provide one-click migration */}
-                  {!image.includes('res.cloudinary.com') && (
-                    <button
-                      type="button"
-                      disabled={migratingCld}
-                      onClick={() => handleMigrateToCloudinary(image, false)}
-                      className="w-full py-1.5 px-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg font-bold text-[10px] flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <Cloud className={`w-3 h-3 ${migratingCld ? 'animate-bounce' : ''}`} />
-                      <span>{migratingCld ? 'Migrating to Cloudinary...' : 'Upload / Convert to Cloudinary CDN'}</span>
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <p className="text-[9.5px] leading-relaxed text-slate-400 max-w-xs mx-auto">
-                Appears on collection grids and slideshow elements as head visual banner. Ensure to insert high contrast landscapes.
-              </p>
-            </div>
+            )}
           </div>
 
+          {/* Curation Type */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5">
+            <h3 className="font-serif text-base font-semibold text-slate-900 pb-2 border-b border-slate-100">
+              Curation Type
+            </h3>
 
-
-          {/* Side box collection settings: Smart vs Manual configuration rules */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4.5">
-            <h3 className="font-extrabold text-slate-805 text-[10.5px] uppercase tracking-widest pb-1 border-b border-indigo-50/50">Collection Type</h3>
-
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200/60 text-center select-none">
-                <button
-                  type="button"
-                  onClick={() => setType('Manual')}
-                  className={`text-[9.5px] font-black py-1.5 rounded-md transition-all cursor-pointer ${
-                    type === 'Manual'
-                      ? 'bg-white text-indigo-650 shadow-xs border border-slate-250/20'
-                      : 'text-slate-500 hover:text-slate-850'
-                  }`}
-                >
-                  Manual
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setType('Smart')}
-                  className={`text-[9.5px] font-black py-1.5 rounded-md transition-all cursor-pointer ${
-                    type === 'Smart'
-                      ? 'bg-white text-indigo-650 shadow-xs border border-slate-250/20'
-                      : 'text-slate-500 hover:text-slate-850'
-                  }`}
-                >
-                  Smart Rules
-                </button>
-              </div>
-
-              {type === 'Smart' ? (
-                <div className="space-y-2 text-xs">
-                  <label className="block text-[9.5px] font-bold text-slate-500 uppercase tracking-widest">Condition string matches</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. tags CONTAINS extra-strong"
-                    value={productConditions}
-                    onChange={(e) => setProductConditions(e.target.value)}
-                    className="w-full text-xs font-semibold px-3 py-2 border rounded-xl bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
-                  />
-                  <p className="text-[8.5px] text-slate-400">Smart rules matches catalog tags and vendor titles automatically to append active canisters.</p>
-                </div>
-              ) : (
-                <p className="text-[9.5px] text-slate-450 leading-relaxed font-medium">Add merchandise product canisters one-by-one by clicking "Browse" items to add to manual lists.</p>
-              )}
+            <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/70">
+              <button
+                type="button"
+                onClick={() => setType('Manual')}
+                className={`text-xs font-semibold py-1.5 rounded-md transition-colors cursor-pointer ${
+                  type === 'Manual' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Manual
+              </button>
+              <button
+                type="button"
+                onClick={() => setType('Smart')}
+                className={`text-xs font-semibold py-1.5 rounded-md transition-colors cursor-pointer ${
+                  type === 'Smart' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Smart Rules
+              </button>
             </div>
+
+            {type === 'Smart' ? (
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-slate-600">Rule Condition</label>
+                <input
+                  type="text"
+                  placeholder="e.g. tags CONTAINS winter"
+                  value={productConditions}
+                  onChange={(e) => setProductConditions(e.target.value)}
+                  className="w-full text-xs font-mono px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-slate-400"
+                />
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Automatically matches matching catalog tags and vendor rules.
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Manually add or remove pieces using Browse Products in the curated list.
+              </p>
+            )}
           </div>
         </div>
       </div>
 
-      {/* FOOTER CONFIRMATION ROW */}
-      <div className="pt-6 border-t border-slate-200 flex justify-end items-center gap-3">
+      {/* Footer Save Bar */}
+      <div className="pt-5 border-t border-slate-200 flex justify-end items-center gap-3">
         <button
+          type="button"
           onClick={onCancel}
-          className="py-2.5 px-5 border border-slate-250 bg-white hover:bg-slate-55 text-slate-650 font-black text-[10px] uppercase tracking-widest rounded-xl transition-all cursor-pointer"
+          className="py-2.5 px-5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
         >
           Cancel
         </button>
 
         <button
+          type="button"
           onClick={() => handleSaveSubmit()}
-          className="py-2.5 px-6 bg-[#05164e] hover:bg-[#092275] text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-md shadow-blue-900/10 hover:shadow-lg"
+          className="py-2.5 px-6 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
         >
-          <Save className="h-4 w-4" />
-          <span>Save Changes</span>
+          <Save className="h-3.5 w-3.5" />
+          <span>Save Collection</span>
         </button>
       </div>
 
-      {/* REGISTRY: PRODUCT PICKER MODAL (Shopify Browse Dialogue) */}
+      {/* PRODUCT PICKER MODAL */}
       {showProductPicker && (
-        <div id="product-picker-dialogue" className="fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-2xs flex items-center justify-center p-4 antialiased">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden scale-100 transition-all duration-350">
-            
-            {/* Modal Head */}
-            <div className="p-4 px-5 border-b border-slate-150 flex items-center justify-between bg-slate-50">
-              <div className="space-y-0.5">
-                <h3 className="font-black text-slate-850 text-xs sm:text-xs uppercase tracking-wide">
-                  Select Merchandise Items
+        <div className="fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+              <div>
+                <h3 className="font-serif text-base font-semibold text-slate-900">
+                  Select Catalog Pieces
                 </h3>
-                <p className="text-[10px] text-zinc-400 font-medium">Check which canisters belongs to {title || 'this collection'}.</p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Choose products to include in {title.trim() || 'this collection'}.
+                </p>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => setShowProductPicker(false)}
-                className="p-1.5 hover:bg-slate-200 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                className="p-1.5 hover:bg-slate-200/70 text-slate-500 hover:text-slate-900 rounded-lg cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Modal Filter Search input */}
-            <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+            <div className="p-4 border-b border-slate-200 flex items-center gap-3">
               <div className="relative flex-1">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Search className="h-4 w-4" />
-                </div>
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Filter by product name, tags, vendor, status..."
+                  placeholder="Search by title, brand, category, or SKU..."
                   value={pickerSearch}
                   onChange={(e) => setPickerSearch(e.target.value)}
-                  className="w-full text-xs pl-10 pr-4 py-2.5 rounded-xl border border-slate-250 bg-white placeholder-slate-400 font-semibold focus:outline-none"
+                  className="w-full text-xs pl-9 pr-4 py-2 rounded-lg border border-slate-200 bg-white placeholder-slate-400 focus:outline-none focus:border-slate-400"
                 />
               </div>
-              
-              <div className="text-[10px] bg-slate-100 border border-slate-200 text-slate-600 rounded-md py-1 px-2.5 font-mono font-bold leading-none shrink-0 select-none">
-                {pickerActiveIds.length} Selected
-              </div>
+
+              <span className="text-xs font-mono font-semibold text-slate-700 tabular-nums shrink-0">
+                {pickerActiveIds.length} selected
+              </span>
             </div>
 
-            {/* Modal Product selection scrolling list */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2 max-h-[45vh] bg-slate-50/50">
+            <div className="flex-1 overflow-y-auto p-4 space-y-2 max-h-[45vh] bg-slate-50/40">
               {allProducts.filter(p => {
                 const s = pickerSearch.toLowerCase();
-                return p.title.toLowerCase().includes(s) || p.vendor.toLowerCase().includes(s) || (p.sku && p.sku.toLowerCase().includes(s)) || p.category.toLowerCase().includes(s);
+                return (
+                  p.title.toLowerCase().includes(s) ||
+                  (p.vendor || '').toLowerCase().includes(s) ||
+                  (p.sku && p.sku.toLowerCase().includes(s)) ||
+                  (p.category || '').toLowerCase().includes(s)
+                );
               }).length > 0 ? (
                 allProducts.filter(p => {
                   const s = pickerSearch.toLowerCase();
-                  return p.title.toLowerCase().includes(s) || p.vendor.toLowerCase().includes(s) || (p.sku && p.sku.toLowerCase().includes(s)) || p.category.toLowerCase().includes(s);
+                  return (
+                    p.title.toLowerCase().includes(s) ||
+                    (p.vendor || '').toLowerCase().includes(s) ||
+                    (p.sku && p.sku.toLowerCase().includes(s)) ||
+                    (p.category || '').toLowerCase().includes(s)
+                  );
                 }).map(prod => {
                   const isChecked = pickerActiveIds.includes(prod.id);
                   return (
-                    <div 
+                    <div
                       key={prod.id}
                       onClick={() => handleToggleProductIdInPicker(prod.id)}
-                      className={`flex items-center justify-between p-3.5 rounded-xl border cursor-pointer select-none transition-all ${
-                        isChecked 
-                          ? 'bg-indigo-50/55 border-indigo-250/70 shadow-2xs' 
-                          : 'bg-white border-slate-200 hover:border-slate-350 hover:shadow-2xs'
+                      className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer select-none transition-colors ${
+                        isChecked
+                          ? 'bg-slate-900/5 border-slate-400'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="shrink-0">
-                          {isChecked ? (
-                            <div className="h-5 w-5 rounded bg-indigo-650 text-white flex items-center justify-center border border-indigo-700 shadow-xs">
-                              <Check className="h-3.5 w-3.5 stroke-[3px]" />
-                            </div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`h-4.5 w-4.5 rounded border flex items-center justify-center shrink-0 ${
+                          isChecked ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-300 bg-white'
+                        }`}>
+                          {isChecked && <Check className="h-3 w-3 stroke-[2.5px]" />}
+                        </div>
+
+                        <div className="h-10 w-10 shrink-0 border border-slate-200 rounded-lg overflow-hidden bg-slate-100">
+                          {prod.image ? (
+                            <img src={prod.image} className="h-full w-full object-cover" alt={prod.title} referrerPolicy="no-referrer" />
                           ) : (
-                            <div className="h-5 w-5 rounded border border-slate-300 hover:border-slate-400 bg-white" />
+                            <div className="w-full h-full flex items-center justify-center text-slate-400">
+                              <ImageIcon className="h-4 w-4" />
+                            </div>
                           )}
                         </div>
 
-                        <div className="h-10 w-10 shrink-0 border border-slate-150 rounded-lg overflow-hidden bg-slate-50 p-0.5">
-                          <img src={prod.image} className="h-full w-full object-cover" alt="" referrerPolicy="no-referrer" />
-                        </div>
-
-                        <div>
-                          <div className="font-extrabold text-xs text-slate-800 uppercase tracking-tight">{prod.title}</div>
-                          <div className="flex items-center gap-1.5 text-[9px] text-indigo-600 font-bold uppercase tracking-wider mt-0.5">
-                            <span>{prod.vendor}</span>
-                            <span>•</span>
-                            <span className="text-slate-400 font-mono">STOCK: {prod.inventory} cans</span>
+                        <div className="min-w-0">
+                          <div className="font-serif text-sm font-semibold text-slate-900 truncate">{prod.title}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                            {prod.vendor || 'Atelier'} · {prod.inventory ?? 0} in stock
                           </div>
                         </div>
                       </div>
 
-                      <div className="text-right">
-                        <span className="font-mono text-xs font-black text-slate-800">£{prod.price.toFixed(2)}</span>
-                        <div className="text-[8px] text-emerald-600 font-black tracking-widest mt-1 uppercase">✓ IN CATALOG</div>
+                      <div className="text-right shrink-0 pl-3">
+                        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                          {formatPrice(prod.price, activeCurrency.code)}
+                        </span>
                       </div>
                     </div>
                   );
                 })
               ) : (
-                <div className="py-12 border border-dashed rounded-xl bg-white text-center p-6 space-y-1.5 text-slate-400">
-                  <LayoutTemplate className="h-6 w-6 mx-auto mb-1 opacity-70" />
-                  <p className="font-extrabold text-xs text-slate-700 uppercase tracking-wide">No Filter Matches</p>
-                  <p className="text-[10px] text-slate-400">Try modifying your filter keyword or search term to retrieve active inventory.</p>
+                <div className="py-12 border border-dashed border-slate-200 rounded-xl bg-white text-center p-6 space-y-1.5 text-slate-400">
+                  <p className="font-serif text-sm font-semibold text-slate-800">No Matching Products</p>
+                  <p className="text-xs text-slate-500">Try a different search keyword.</p>
                 </div>
               )}
             </div>
 
-            {/* Modal Foot Actions row */}
-            <div className="p-4 px-5 border-t border-slate-150 bg-slate-50 flex justify-between items-center">
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => setPickerActiveIds([])}
-                className="text-slate-455 hover:text-slate-800 font-bold text-[10px] uppercase tracking-wider hover:underline cursor-pointer"
+                className="text-xs font-medium text-slate-500 hover:text-slate-900 underline cursor-pointer"
               >
-                Clear all checked selection
+                Clear selection
               </button>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowProductPicker(false)}
-                  className="py-2.5 px-4 text-slate-650 hover:bg-slate-200 border border-slate-250 bg-white font-extrabold text-[10px] uppercase tracking-widest rounded-xl transition-all cursor-pointer"
+                  className="py-2 px-4 text-slate-700 hover:bg-slate-100 border border-slate-200 bg-white font-semibold text-xs rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmPicker}
-                  className="py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all shadow-md cursor-pointer"
+                  className="py-2 px-5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg cursor-pointer"
                 >
                   Apply Selection
                 </button>
               </div>
             </div>
-
           </div>
         </div>
       )}
 
-      {/* CUSTOM CONFIRMATION DIALOG MODAL (Iframe safe) */}
+      {/* DELETE CONFIRMATION MODAL */}
       {showDeleteConfirm && collection && (
-        <div className="fixed inset-0 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4 z-[10000]">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-sm w-full shadow-2xl space-y-4 text-left animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-[10000]">
+          <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full shadow-2xl space-y-4 text-left">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-rose-50 flex items-center justify-center shrink-0">
-                <Trash2 className="h-5 w-5 text-rose-600" />
+              <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">Delete Collection</h3>
-                <p className="text-[10px] text-slate-400 mt-0.5 font-medium">This action cannot be undone.</p>
+                <h3 className="font-serif text-base font-semibold text-slate-900">Delete Collection</h3>
+                <p className="text-xs text-slate-500">This action cannot be undone.</p>
               </div>
             </div>
-            <p className="text-xs text-slate-650 font-semibold leading-relaxed">
-              Are you sure you want to delete the collection <strong className="text-slate-900">"{title || 'this collection'}"</strong>?
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Remove <strong className="text-slate-900">"{title || 'this collection'}"</strong> permanently?
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
               <button
+                type="button"
                 onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 text-[10px] font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer"
+                className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setShowDeleteConfirm(false);
                   if (onDelete) onDelete(collection.id);
                 }}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold uppercase tracking-wider rounded-xl shadow-md shadow-rose-200 transition-all cursor-pointer"
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -1095,7 +1264,6 @@ export default function CollectionEditor({
           </div>
         </div>
       )}
-
     </div>
   );
 }
