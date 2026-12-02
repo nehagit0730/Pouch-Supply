@@ -8,7 +8,7 @@ import {
   Columns, Grid, Video, HelpCircle, FolderHeart, Layers, Award, PlaySquare, Compass, ShieldCheck, ChevronLeft,
   ChevronDown, ChevronUp, Star, Heart, FileText, BookOpen, LayoutGrid, Database, Server, Lock, Gift, Check, Clock, Truck, ArrowRight, Zap, Shield,
   Pencil, Copy, Bold, Italic, Underline, AlignLeft, Link, Calendar, ArrowLeft, MoreHorizontal, Code, FileEdit, LogOut, Download, Upload,
-  User, MessageSquare, Phone, RotateCcw, Undo2, Cloud, Play, Film
+  User, MessageSquare, Phone, RotateCcw, Undo2, Cloud, Play, Film, List, ExternalLink, MapPin
 } from 'lucide-react';
 import ImageUploadInput from './ImageUploadInput';
 import CollectionEditor from './CollectionEditor';
@@ -1302,8 +1302,22 @@ export default function AdminDashboard({
   const [showAddFile, setShowAddFile] = useState(false);
   const [showCloudinaryConfigModal, setShowCloudinaryConfigModal] = useState(false);
   const [newFileForm, setNewFileForm] = useState({ fileName: '', altText: '', url: '', resourceType: 'image' as 'image' | 'video' });
+  const [fileViewMode, setFileViewMode] = useState<'grid' | 'list'>('grid');
+  const [fileTypeFilter, setFileTypeFilter] = useState<'all' | 'image' | 'video'>('all');
+  const [previewFileModal, setPreviewFileModal] = useState<FileEntry | null>(null);
+  const [copiedFileId, setCopiedFileId] = useState<string | null>(null);
+
+  const [collectionTypeFilter, setCollectionTypeFilter] = useState<'All' | 'Manual' | 'Smart'>('All');
+  const [collectionViewMode, setCollectionViewMode] = useState<'table' | 'grid'>('table');
+  const [productStatusFilter, setProductStatusFilter] = useState<'All' | 'Active' | 'Draft' | 'LowStock'>('All');
+  const [productViewMode, setProductViewMode] = useState<'table' | 'grid'>('table');
+  const [blogCategoryFilter, setBlogCategoryFilter] = useState<string>('All');
+  const [blogViewMode, setBlogViewMode] = useState<'table' | 'grid'>('table');
 
   const [customerQuery, setCustomerQuery] = useState('');
+  const [customerSubFilter, setCustomerSubFilter] = useState<'All' | 'Subscribed' | 'Not subscribed'>('All');
+  const [customerSortBy, setCustomerSortBy] = useState<'default' | 'spent' | 'orders' | 'name'>('default');
+  const [selectedCustomerDetail, setSelectedCustomerDetail] = useState<Customer | null>(null);
   const [showAddCustomer, setShowAddCustomer] = useState(false);
   const [newCustomerForm, setNewCustomerForm] = useState({ name: '', email: '', location: '', subscriptionStatus: 'Subscribed' as any });
 
@@ -2838,35 +2852,91 @@ export default function AdminDashboard({
   }, [orders, orderQuery, orderStatusFilter]);
 
   const filteredProductsAdmin = useMemo(() => {
-    return products.filter(p => 
-      p.title.toLowerCase().includes(productQuery.toLowerCase()) ||
-      p.vendor.toLowerCase().includes(productQuery.toLowerCase()) ||
-      p.sku.toLowerCase().includes(productQuery.toLowerCase())
-    );
-  }, [products, productQuery]);
+    const q = productQuery.toLowerCase();
+    return products.filter(p => {
+      const matchesSearch = !q ||
+        p.title.toLowerCase().includes(q) ||
+        (p.vendor || '').toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+      if (productStatusFilter === 'Active') return p.status === 'Active';
+      if (productStatusFilter === 'Draft') return p.status !== 'Active';
+      if (productStatusFilter === 'LowStock') return (p.inventory ?? 0) <= 15;
+      return true;
+    });
+  }, [products, productQuery, productStatusFilter]);
 
   const filteredCollections = useMemo(() => {
-    return collections.filter(c => 
-      c.title.toLowerCase().includes(collectionQuery.toLowerCase()) ||
-      (c.description || '').toLowerCase().includes(collectionQuery.toLowerCase()) ||
-      c.type.toLowerCase().includes(collectionQuery.toLowerCase())
-    );
-  }, [collections, collectionQuery]);
+    const q = collectionQuery.toLowerCase();
+    return collections.filter(c => {
+      const matchesSearch = !q ||
+        c.title.toLowerCase().includes(q) ||
+        (c.description || '').toLowerCase().includes(q) ||
+        (c.type || '').toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+      if (collectionTypeFilter === 'Manual') return (c.type || 'Manual') === 'Manual';
+      if (collectionTypeFilter === 'Smart') return c.type === 'Smart' || (c.type as string) === 'Automated';
+      return true;
+    });
+  }, [collections, collectionQuery, collectionTypeFilter]);
+
+  const isVideoAsset = (file: FileEntry) =>
+    file.resourceType === 'video' ||
+    file.fileName?.toLowerCase().endsWith('.mp4') ||
+    file.fileName?.toLowerCase().endsWith('.webm') ||
+    file.url?.toLowerCase().includes('.mp4') ||
+    file.url?.toLowerCase().includes('/video/upload/');
 
   const filteredFiles = useMemo(() => {
-    return files.filter(f => 
-      f.fileName.toLowerCase().includes(fileQuery.toLowerCase()) ||
-      f.altText.toLowerCase().includes(fileQuery.toLowerCase())
-    );
-  }, [files, fileQuery]);
+    const q = fileQuery.toLowerCase();
+    return files.filter(f => {
+      const matchesSearch = !q ||
+        f.fileName.toLowerCase().includes(q) ||
+        (f.altText || '').toLowerCase().includes(q) ||
+        (f.references || '').toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+      if (fileTypeFilter === 'video') return isVideoAsset(f);
+      if (fileTypeFilter === 'image') return !isVideoAsset(f);
+      return true;
+    });
+  }, [files, fileQuery, fileTypeFilter]);
+
+  const handleCopyFileUrl = (file: FileEntry) => {
+    if (!file.url) return;
+    try {
+      navigator.clipboard?.writeText(file.url);
+    } catch (_) {}
+    setCopiedFileId(file.id);
+    setTimeout(() => {
+      setCopiedFileId(prev => (prev === file.id ? null : prev));
+    }, 1800);
+  };
 
   const filteredCustomers = useMemo(() => {
-    return customers.filter(c => 
-      c.name.toLowerCase().includes(customerQuery.toLowerCase()) ||
-      c.email.toLowerCase().includes(customerQuery.toLowerCase()) ||
-      c.location.toLowerCase().includes(customerQuery.toLowerCase())
-    );
-  }, [customers, customerQuery]);
+    const q = customerQuery.toLowerCase();
+    const list = customers.filter(c => {
+      const matchesSearch = !q ||
+        c.name.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        (c.location || '').toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+      if (customerSubFilter === 'Subscribed') return c.subscriptionStatus === 'Subscribed';
+      if (customerSubFilter === 'Not subscribed') return c.subscriptionStatus !== 'Subscribed';
+      return true;
+    });
+
+    if (customerSortBy === 'spent') {
+      return [...list].sort((a, b) => (b.amountSpent || 0) - (a.amountSpent || 0));
+    }
+    if (customerSortBy === 'orders') {
+      return [...list].sort((a, b) => (b.ordersCount || 0) - (a.ordersCount || 0));
+    }
+    if (customerSortBy === 'name') {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return list;
+  }, [customers, customerQuery, customerSubFilter, customerSortBy]);
 
   const filteredDiscounts = useMemo(() => {
     return discounts.filter(d => 
@@ -2880,13 +2950,16 @@ export default function AdminDashboard({
     return (Array.isArray(blogs) ? blogs : []).filter(b => {
       if (!b) return false;
       const safeTags = Array.isArray(b.tags) ? b.tags : [];
-      const matchesSearch = (b.title || '').toLowerCase().includes(q) || 
-                            (b.excerpt || '').toLowerCase().includes(q) ||
-                            safeTags.some(t => (t || '').toLowerCase().includes(q));
+      const matchesSearch = !q ||
+        (b.title || '').toLowerCase().includes(q) ||
+        (b.excerpt || '').toLowerCase().includes(q) ||
+        (b.author || '').toLowerCase().includes(q) ||
+        safeTags.some(t => (t || '').toLowerCase().includes(q));
       const matchesStatus = blogStatusFilter === 'All' || b.status === blogStatusFilter;
-      return matchesSearch && matchesStatus;
+      const matchesCategory = blogCategoryFilter === 'All' || (b.category || 'General') === blogCategoryFilter;
+      return matchesSearch && matchesStatus && matchesCategory;
     });
-  }, [blogs, blogQuery, blogStatusFilter]);
+  }, [blogs, blogQuery, blogStatusFilter, blogCategoryFilter]);
 
   // Recycle Bin states & filtered items
   const [recycleBinFilter, setRecycleBinFilter] = useState<'all' | 'product' | 'collection' | 'page' | 'blog' | 'discount' | 'header_footer'>('all');
@@ -4273,252 +4346,417 @@ export default function AdminDashboard({
                   setEditingCollection(null);
                 }}
               />
-            ) : (
-              <>
-                {/* Header menu filter */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white border border-slate-200 p-4 rounded-xl shadow-xs">
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-                    <div className="relative w-full sm:w-64">
-                      <input
-                        type="text"
-                        placeholder="Search collections..."
-                        value={collectionQuery}
-                        onChange={(e) => setCollectionQuery(e.target.value)}
-                        className="w-full text-xs p-2 pb-2 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500 bg-slate-50"
-                      />
-                      <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            ) : (() => {
+              const totalCols = collections.length;
+              const smartCols = collections.filter(c => c.type === 'Smart' || (c.type as string) === 'Automated').length;
+              const manualCols = totalCols - smartCols;
+              const totalAssignments = collections.reduce((acc, c) => acc + (c.id === 'all' ? products.length : (c.productIds?.length || 0)), 0);
+
+              return (
+                <>
+                  {/* Summary Strip */}
+                  <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                    <div className="p-4">
+                      <span className="text-[11px] font-medium text-slate-500 block">Total Collections</span>
+                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalCols}</span>
                     </div>
-                    <div className="px-3 py-1.5 bg-slate-100 rounded-lg text-slate-600 text-xs font-bold whitespace-nowrap self-start sm:self-auto flex items-center gap-1.5 border border-slate-150">
-                      <FolderHeart className="h-3.5 w-3.5 text-slate-500" />
-                      <span>{filteredCollections.length} collections on list</span>
+                    <div className="p-4">
+                      <span className="text-[11px] font-medium text-slate-500 block">Manual Curations</span>
+                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{manualCols}</span>
+                    </div>
+                    <div className="p-4">
+                      <span className="text-[11px] font-medium text-slate-500 block">Smart / Automated</span>
+                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{smartCols}</span>
+                    </div>
+                    <div className="p-4">
+                      <span className="text-[11px] font-medium text-slate-500 block">Linked Product Slots</span>
+                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalAssignments}</span>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={handleExportCollections}
-                      className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                      title="Export all collections to JSON backup file"
-                    >
-                      <Download className="h-3.5 w-3.5 text-slate-500" /> Export Backup
-                    </button>
-
-                    <label
-                      className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs cursor-pointer"
-                      title="Import collections from JSON backup"
-                    >
-                      <Upload className="h-3.5 w-3.5 text-slate-500" /> Import Backup
-                      <input
-                        type="file"
-                        accept=".json"
-                        className="hidden"
-                        onChange={handleImportCollections}
-                      />
-                    </label>
-
-                    <button
-                      onClick={() => setEditingCollection({
-                        id: 'new_temp_draft_col',
-                        title: '',
-                        description: '',
-                        type: 'Manual',
-                        image: '/placeholder.png',
-                        productIds: []
-                      })}
-                      className="bg-slate-900 hover:bg-slate-850 font-bold p-2.5 px-4 rounded-xl text-xs text-white flex items-center gap-1 shadow-xs cursor-pointer"
-                    >
-                      <Plus className="h-4 w-4" /> Create Collection Box
-                    </button>
-                  </div>
-                </div>
-
-                {/* Collections Table Grid list */}
-                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-                  {/* Bulk Actions Bar */}
-                  {selectedCollectionIds.length > 0 && (
-                    <div className="bg-slate-50 border-b border-slate-200 p-3 px-4 flex flex-wrap items-center justify-between gap-2 animate-fadeIn">
-                      <div className="flex items-center gap-3">
-                        <input 
-                          type="checkbox"
-                          className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                          checked={filteredCollections.filter(c => c.id !== 'all').length > 0 && filteredCollections.filter(c => c.id !== 'all').every(c => selectedCollectionIds.includes(c.id))}
-                          onChange={(e) => handleSelectAllCollections(e.target.checked)}
+                  {/* Filter & Control Bar */}
+                  <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 bg-white border border-slate-200 p-3.5 rounded-xl">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                      <div className="relative w-full sm:w-64">
+                        <input
+                          type="text"
+                          placeholder="Search collections..."
+                          value={collectionQuery}
+                          onChange={(e) => setCollectionQuery(e.target.value)}
+                          className="w-full text-xs py-2 pr-3 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-400 bg-slate-50/70 text-slate-800"
                         />
-                        <span className="text-xs font-bold text-slate-700">
-                          {selectedCollectionIds.length} selected <span className="text-slate-400 font-normal">({filteredCollections.filter(c => c.id !== 'all').length} total deletable)</span>
-                        </span>
+                        <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       </div>
-                      <div className="flex items-center gap-2">
+
+                      {/* Segmented Type Filter */}
+                      <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
+                        {(['All', 'Manual', 'Smart'] as const).map((tab) => (
+                          <button
+                            key={tab}
+                            type="button"
+                            onClick={() => setCollectionTypeFilter(tab)}
+                            className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                              collectionTypeFilter === tab
+                                ? 'bg-white text-slate-900 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {tab}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* View Toggle */}
+                      <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
                         <button
-                          onClick={handleBulkDeleteCollections}
-                          className="px-3 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-extrabold text-red-650 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                          type="button"
+                          onClick={() => setCollectionViewMode('table')}
+                          className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                            collectionViewMode === 'table' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                          title="Table view"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete bulk
+                          <List className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCollectionViewMode('grid')}
+                          className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                            collectionViewMode === 'grid' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                          title="Card grid view"
+                        >
+                          <LayoutGrid className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
-                  )}
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-slate-50/75 border-b border-slate-200 text-[10px] text-slate-450 font-semibold uppercase tracking-widest">
-                          <th className="p-4 w-12 text-center">
-                            <input 
-                              type="checkbox"
-                              className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                              checked={filteredCollections.filter(c => c.id !== 'all').length > 0 && filteredCollections.filter(c => c.id !== 'all').every(c => selectedCollectionIds.includes(c.id))}
-                              onChange={(e) => handleSelectAllCollections(e.target.checked)}
-                            />
-                          </th>
-                          <th className="p-4">Image</th>
-                          <th className="p-4">Collection Title</th>
-                          <th className="p-4">Type</th>
-                          <th className="p-4 text-center">Products Count</th>
-                          <th className="p-4 text-center">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-150/70">
-                        {filteredCollections.length === 0 ? (
-                          <tr>
-                            <td colSpan={6} className="text-center py-12 text-slate-400">No collections match the criteria or configured yet.</td>
-                          </tr>
-                        ) : (
-                          filteredCollections.map(col => (
-                            <tr 
-                              key={col.id} 
-                              className="hover:bg-slate-50/60 cursor-pointer transition-colors"
-                              onClick={() => {
-                                setEditingCollection(col);
-                                setNewCollectionForm(col);
-                              }}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleExportCollections}
+                        className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                        title="Export all collections to JSON backup file"
+                      >
+                        <Download className="h-3.5 w-3.5 text-slate-500" /> Export
+                      </button>
+
+                      <label
+                        className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                        title="Import collections from JSON backup"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-slate-500" /> Import
+                        <input
+                          type="file"
+                          accept=".json"
+                          className="hidden"
+                          onChange={handleImportCollections}
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => setEditingCollection({
+                          id: 'new_temp_draft_col',
+                          title: '',
+                          description: '',
+                          type: 'Manual',
+                          image: '/placeholder.png',
+                          productIds: []
+                        })}
+                        className="bg-slate-900 hover:bg-slate-800 font-semibold py-2 px-4 rounded-lg text-xs text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Create Collection
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Collections List / Grid Container */}
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                    {selectedCollectionIds.length > 0 && (
+                      <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                            checked={filteredCollections.filter(c => c.id !== 'all').length > 0 && filteredCollections.filter(c => c.id !== 'all').every(c => selectedCollectionIds.includes(c.id))}
+                            onChange={(e) => handleSelectAllCollections(e.target.checked)}
+                          />
+                          <span className="text-xs font-semibold text-slate-800 tabular-nums">
+                            {selectedCollectionIds.length} selected
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleBulkDeleteCollections}
+                          className="px-3 py-1.5 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg text-xs font-semibold text-rose-700 transition cursor-pointer flex items-center gap-1.5"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete Selected
+                        </button>
+                      </div>
+                    )}
+
+                    {filteredCollections.length === 0 ? (
+                      <div className="py-14 px-6 text-center space-y-3">
+                        <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                          <FolderHeart className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">No collections match your filters</p>
+                          <p className="text-xs text-slate-500 mt-0.5">Try clearing your search or create a new storefront curation.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setCollectionQuery(''); setCollectionTypeFilter('All'); }}
+                          className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                        >
+                          Reset Filters
+                        </button>
+                      </div>
+                    ) : collectionViewMode === 'grid' ? (
+                      <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {filteredCollections.map((col) => {
+                          const itemCount = col.id === 'all' ? products.length : (col.productIds?.length || 0);
+                          const hasImg = col.image && col.image !== '/placeholder.png';
+                          return (
+                            <div
+                              key={col.id}
+                              onClick={() => { setEditingCollection(col); setNewCollectionForm(col); }}
+                              className="group border border-slate-200 hover:border-slate-300 rounded-xl overflow-hidden bg-white transition-all cursor-pointer flex flex-col"
                             >
-                              <td className="p-4 w-12 text-center" onClick={(e) => e.stopPropagation()}>
-                                {col.id !== 'all' ? (
-                                  <input 
-                                    type="checkbox"
-                                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                                    checked={selectedCollectionIds.includes(col.id)}
-                                    onChange={(e) => handleSelectCollection(col.id, e.target.checked)}
-                                  />
-                                ) : (
-                                  <span className="text-slate-300 text-[9px] font-bold uppercase">System</span>
-                                )}
-                              </td>
-                              <td className="p-4 shrink-0">
-                                <div className="relative inline-block">
+                              <div className="relative aspect-16/10 bg-slate-100 overflow-hidden">
+                                {hasImg ? (
                                   <img
                                     src={col.image}
-                                    alt=""
-                                    className="w-10 h-10 object-cover rounded-md bg-slate-50 border border-slate-100"
+                                    alt={col.title}
                                     referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                   />
-                                  {col.image && col.image.includes('res.cloudinary.com') && (
-                                    <span className="absolute -bottom-1 -right-1 bg-sky-600 text-white rounded p-0.5 shadow-xs" title="Hosted on Cloudinary CDN">
-                                      <Cloud className="w-2.5 h-2.5" />
-                                    </span>
-                                  )}
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-400">
+                                    <FolderHeart className="h-8 w-8" />
+                                  </div>
+                                )}
+                                {col.id !== 'all' && (
+                                  <div
+                                    className="absolute top-2.5 left-2.5"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedCollectionIds.includes(col.id)}
+                                      onChange={(e) => handleSelectCollection(col.id, e.target.checked)}
+                                      className="h-4 w-4 rounded border-slate-300 bg-white text-slate-900 cursor-pointer shadow-xs"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                                <div className="space-y-1">
+                                  <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
+                                    <span>{col.type || 'Manual'}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="tabular-nums">{itemCount} products</span>
+                                    {col.image?.includes('res.cloudinary.com') && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="text-sky-600">CDN</span>
+                                      </>
+                                    )}
+                                  </div>
+                                  <h4 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-1">
+                                    {col.title}
+                                  </h4>
+                                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                                    {col.description || `Storefront URL: /collections/${col.slug || col.id}`}
+                                  </p>
                                 </div>
-                              </td>
-                              <td className="p-4 font-bold text-slate-900 leading-normal max-w-xs">{col.title}</td>
-                              <td className="p-4">
-                                <span className={`inline-block py-0.5 px-2 rounded-full font-black text-[9px] uppercase tracking-wider ${
-                                  col.type === 'Automated' ? 'bg-indigo-50 text-indigo-700 border border-indigo-150' : 'bg-slate-100 text-slate-500'
-                                }`}>
-                                  {col.type}
-                                </span>
-                              </td>
-                              <td className="p-4 text-center font-black text-xs text-slate-800">
-                                {col.id === 'all' ? products.length : col.productIds.length} products
-                              </td>
-                              <td className="p-4 text-center text-xs whitespace-nowrap">
-                                <div className="flex items-center justify-center gap-2">
-                                  {/* Edit Action */}
-                                  <div className="relative group/tooltip">
+                                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                                  <span className="font-mono text-[10px] text-slate-400 truncate max-w-[140px]">
+                                    /collections/{col.slug || col.id}
+                                  </span>
+                                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                                     <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setEditingCollection(col);
-                                        setNewCollectionForm(col);
-                                      }}
-                                      className="p-1.5 bg-indigo-50 hover:bg-indigo-150 text-indigo-700 rounded-md transition-all cursor-pointer hover:scale-105"
-                                      aria-label="Edit"
+                                      type="button"
+                                      onClick={() => { setEditingCollection(col); setNewCollectionForm(col); }}
+                                      className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition-colors cursor-pointer"
                                       title="Edit collection"
                                     >
                                       <Pencil className="h-3.5 w-3.5" />
                                     </button>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                                      Edit
-                                    </div>
-                                  </div>
-
-                                  {/* Duplicate Action */}
-                                  <div className="relative group/tooltip">
                                     <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleDuplicateCollection(col);
-                                      }}
-                                      className="p-1.5 bg-teal-50 hover:bg-teal-150 text-teal-700 rounded-md transition-all cursor-pointer hover:scale-105"
-                                      aria-label="Duplicate"
-                                      title="Duplicate collection"
+                                      type="button"
+                                      onClick={() => handleDuplicateCollection(col)}
+                                      className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                                      title="Duplicate"
                                     >
                                       <Copy className="h-3.5 w-3.5" />
                                     </button>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                                      Dup
-                                    </div>
-                                  </div>
-
-                                  {/* View Action */}
-                                  <div className="relative group/tooltip">
                                     <a
                                       href={`/collections/${encodeURIComponent(col.slug || col.id)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="p-1.5 bg-sky-50 hover:bg-sky-150 text-sky-700 rounded-md transition-all cursor-pointer hover:scale-105 inline-flex items-center justify-center"
-                                      aria-label="View"
-                                      title="Preview collection in new tab"
+                                      className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-md transition-colors"
+                                      title="Preview in new tab"
                                     >
-                                      <Eye className="h-3.5 w-3.5" />
+                                      <ExternalLink className="h-3.5 w-3.5" />
                                     </a>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                                      View
-                                    </div>
-                                  </div>
-
-                                  {/* Delete Action */}
-                                  {col.id !== 'all' && (
-                                    <div className="relative group/tooltip">
+                                    {col.id !== 'all' && (
                                       <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleDeleteCollection(col.id);
-                                        }}
-                                        className="p-1.5 bg-red-50 hover:bg-red-150 text-red-650 rounded-md transition-all cursor-pointer hover:scale-105"
-                                        aria-label="Delete"
+                                        type="button"
+                                        onClick={() => handleDeleteCollection(col.id)}
+                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
                                         title="Delete collection"
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </button>
-                                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                                        Del
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 font-semibold">
+                              <th className="py-3 px-4 w-11 text-center">
+                                <input
+                                  type="checkbox"
+                                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                                  checked={filteredCollections.filter(c => c.id !== 'all').length > 0 && filteredCollections.filter(c => c.id !== 'all').every(c => selectedCollectionIds.includes(c.id))}
+                                  onChange={(e) => handleSelectAllCollections(e.target.checked)}
+                                />
+                              </th>
+                              <th className="py-3 px-4">Collection</th>
+                              <th className="py-3 px-4">Handle</th>
+                              <th className="py-3 px-4">Curation Type</th>
+                              <th className="py-3 px-4 text-right">Products</th>
+                              <th className="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {filteredCollections.map((col) => {
+                              const itemCount = col.id === 'all' ? products.length : (col.productIds?.length || 0);
+                              const hasImg = col.image && col.image !== '/placeholder.png';
+                              return (
+                                <tr
+                                  key={col.id}
+                                  className="hover:bg-slate-50/70 cursor-pointer transition-colors group"
+                                  onClick={() => {
+                                    setEditingCollection(col);
+                                    setNewCollectionForm(col);
+                                  }}
+                                >
+                                  <td className="py-3 px-4 w-11 text-center" onClick={(e) => e.stopPropagation()}>
+                                    {col.id !== 'all' ? (
+                                      <input
+                                        type="checkbox"
+                                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                                        checked={selectedCollectionIds.includes(col.id)}
+                                        onChange={(e) => handleSelectCollection(col.id, e.target.checked)}
+                                      />
+                                    ) : (
+                                      <span className="text-[10px] text-slate-400 font-medium">Core</span>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <div className="flex items-center gap-3 min-w-[240px]">
+                                      <div className="relative w-11 h-11 rounded-lg overflow-hidden bg-slate-100 border border-slate-200/80 shrink-0 flex items-center justify-center">
+                                        {hasImg ? (
+                                          <img
+                                            src={col.image}
+                                            alt={col.title}
+                                            className="w-full h-full object-cover"
+                                            referrerPolicy="no-referrer"
+                                          />
+                                        ) : (
+                                          <FolderHeart className="h-4 w-4 text-slate-400" />
+                                        )}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <span className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors block truncate">
+                                          {col.title}
+                                        </span>
+                                        <span className="text-[11px] text-slate-500 line-clamp-1 max-w-sm block">
+                                          {col.description || 'Curated collection container'}
+                                        </span>
                                       </div>
                                     </div>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
+                                  </td>
+                                  <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                                    /collections/{col.slug || col.id}
+                                  </td>
+                                  <td className="py-3 px-4 whitespace-nowrap">
+                                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                                      col.type === 'Smart' || (col.type as string) === 'Automated' ? 'text-indigo-700' : 'text-slate-600'
+                                    }`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${
+                                        col.type === 'Smart' || (col.type as string) === 'Automated' ? 'bg-indigo-600' : 'bg-slate-400'
+                                      }`} />
+                                      <span>{col.type || 'Manual'}</span>
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                                    {itemCount} items
+                                  </td>
+                                  <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                    <div className="inline-flex items-center justify-end gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingCollection(col);
+                                          setNewCollectionForm(col);
+                                        }}
+                                        className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition-colors cursor-pointer"
+                                        title="Edit collection"
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDuplicateCollection(col)}
+                                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                                        title="Duplicate collection"
+                                      >
+                                        <Copy className="h-3.5 w-3.5" />
+                                      </button>
+                                      <a
+                                        href={`/collections/${encodeURIComponent(col.slug || col.id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-md transition-colors inline-flex items-center justify-center"
+                                        title="Preview collection in new tab"
+                                      >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                      </a>
+                                      {col.id !== 'all' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteCollection(col.id)}
+                                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+                                          title="Delete collection"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
-                </div>
-              </>
-            )}
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -4575,251 +4813,460 @@ export default function AdminDashboard({
                   setShowAddProduct(false);
                 }}
               />
-            ) : (
-              <>
-                {/* Header menu filter */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white border border-slate-200 p-4 rounded-xl shadow-xs">
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-                    <div className="relative w-full sm:w-64">
-                      <input
-                        type="text"
-                        placeholder="Seach products via titles, vendors..."
-                        value={productQuery}
-                        onChange={(e) => setProductQuery(e.target.value)}
-                        className="w-full text-xs p-2 pb-2 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500 bg-slate-50"
-                      />
-                      <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                    </div>
-                    <div className="px-3 py-1.5 bg-slate-100 rounded-lg text-slate-600 text-xs font-bold whitespace-nowrap self-start sm:self-auto flex items-center gap-1.5 border border-slate-150">
-                      <Package className="h-3.5 w-3.5 text-slate-500" />
-                      <span>{filteredProductsAdmin.length} products on list</span>
-                    </div>
-                  </div>
+            ) : (() => {
+              const totalProds = products.length;
+              const activeProds = products.filter(p => p.status === 'Active').length;
+              const draftProds = totalProds - activeProds;
+              const lowStockProds = products.filter(p => (p.inventory ?? 0) <= 15).length;
 
-                  <div className="flex flex-wrap items-center gap-2">
+              return (
+                <>
+                  {/* Catalog Summary Strip */}
+                  <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
                     <button
-                      onClick={handleExportProducts}
-                      className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                      title="Export all products to JSON backup file"
+                      type="button"
+                      onClick={() => setProductStatusFilter('All')}
+                      className="p-4 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
                     >
-                      <Download className="h-3.5 w-3.5 text-slate-500" /> Export Backup
+                      <span className="text-[11px] font-medium text-slate-500 block">Total Catalog</span>
+                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalProds}</span>
                     </button>
-
-                    <label
-                      className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                      title="Import products from JSON or CSV backup"
-                    >
-                      <Upload className="h-3.5 w-3.5 text-slate-500" /> Import Backup
-                      <input
-                        type="file"
-                        accept=".json,.csv"
-                        className="hidden"
-                        onChange={handleImportProducts}
-                      />
-                    </label>
-
                     <button
-                      onClick={() => {
-                        setEditingProduct(null);
-                        setShowAddProduct(true);
-                      }}
-                      className="bg-slate-900 hover:bg-slate-850 font-bold p-2.5 px-4 rounded-xl text-xs text-white flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap"
+                      type="button"
+                      onClick={() => setProductStatusFilter('Active')}
+                      className="p-4 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
                     >
-                      <Plus className="h-4 w-4" /> Add Product Item
+                      <span className="text-[11px] font-medium text-slate-500 block">Published Active</span>
+                      <span className="text-xl font-bold text-emerald-700 tabular-nums mt-1 block">{activeProds}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setProductStatusFilter('Draft')}
+                      className="p-4 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
+                    >
+                      <span className="text-[11px] font-medium text-slate-500 block">Draft / Unlisted</span>
+                      <span className="text-xl font-bold text-slate-700 tabular-nums mt-1 block">{draftProds}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setProductStatusFilter('LowStock')}
+                      className="p-4 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
+                    >
+                      <span className="text-[11px] font-medium text-slate-500 block">Low Stock Alerts</span>
+                      <span className={`text-xl font-bold tabular-nums mt-1 block ${lowStockProds > 0 ? 'text-amber-600' : 'text-slate-900'}`}>
+                        {lowStockProds}
+                      </span>
                     </button>
                   </div>
-                </div>
 
-                {/* Products Inventory Grid table */}
-                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-                  {/* Bulk Actions Bar */}
-                  {selectedProductIds.length > 0 && (
-                    <div className="bg-slate-50 border-b border-slate-200 p-3 px-4 flex flex-wrap items-center justify-between gap-2 animate-fadeIn">
-                      <div className="flex items-center gap-3">
-                        <input 
-                          type="checkbox"
-                          className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                          checked={filteredProductsAdmin.length > 0 && filteredProductsAdmin.every(p => selectedProductIds.includes(p.id))}
-                          onChange={(e) => handleSelectAllProducts(e.target.checked)}
+                  {/* Toolbar */}
+                  <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 bg-white border border-slate-200 p-3.5 rounded-xl">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+                      <div className="relative w-full sm:w-64">
+                        <input
+                          type="text"
+                          placeholder="Search title, SKU, brand..."
+                          value={productQuery}
+                          onChange={(e) => setProductQuery(e.target.value)}
+                          className="w-full text-xs py-2 pr-3 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-400 bg-slate-50/70 text-slate-800"
                         />
-                        <span className="text-xs font-bold text-slate-700">
-                          {selectedProductIds.length} selected <span className="text-slate-400 font-normal">({filteredProductsAdmin.length} total on list)</span>
-                        </span>
+                        <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       </div>
-                      <div className="flex items-center gap-2">
+
+                      <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
+                        {([
+                          { id: 'All', label: 'All' },
+                          { id: 'Active', label: 'Active' },
+                          { id: 'Draft', label: 'Drafts' },
+                          { id: 'LowStock', label: 'Low Stock' },
+                        ] as const).map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setProductStatusFilter(tab.id)}
+                            className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                              productStatusFilter === tab.id
+                                ? 'bg-white text-slate-900 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
                         <button
-                          onClick={() => handleBulkStatusProducts('Active')}
-                          className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-extrabold text-slate-700 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                          type="button"
+                          onClick={() => setProductViewMode('table')}
+                          className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                            productViewMode === 'table' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                          title="Table view"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                          Set as active
+                          <List className="h-3.5 w-3.5" />
                         </button>
                         <button
-                          onClick={() => handleBulkStatusProducts('Draft')}
-                          className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-extrabold text-slate-700 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                          type="button"
+                          onClick={() => setProductViewMode('grid')}
+                          className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                            productViewMode === 'grid' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                          title="Grid view"
                         >
-                          <EyeOff className="h-3.5 w-3.5 text-slate-500" />
-                          Set as draft
-                        </button>
-                        <button
-                          onClick={handleBulkDeleteProducts}
-                          className="px-3 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-extrabold text-red-650 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete bulk
+                          <LayoutGrid className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
-                  )}
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-slate-50/75 border-b border-slate-200 text-[10px] text-slate-450 font-semibold uppercase tracking-widest">
-                          <th className="p-4 w-12 text-center">
-                            <input 
-                              type="checkbox"
-                              className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                              checked={filteredProductsAdmin.length > 0 && filteredProductsAdmin.every(p => selectedProductIds.includes(p.id))}
-                              onChange={(e) => handleSelectAllProducts(e.target.checked)}
-                            />
-                          </th>
-                          <th className="p-4">Image</th>
-                          <th className="p-4">Product Title</th>
-                          <th className="p-4">Brand</th>
-                          <th className="p-4 text-center">Status</th>
-                          <th className="p-4 text-center">In Stock Inventory</th>
-                          <th className="p-4 text-right">Selling Price</th>
-                          <th className="p-4 text-center">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-150/70">
-                        {filteredProductsAdmin.length === 0 ? (
-                          <tr>
-                            <td colSpan={8} className="text-center py-12 text-slate-400">No products configured yet.</td>
-                          </tr>
-                        ) : (
-                          filteredProductsAdmin.map(prod => (
-                            <tr 
-                              key={prod.id} 
-                              className="hover:bg-slate-50/60 cursor-pointer transition-colors"
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleExportProducts}
+                        className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                        title="Export all products to JSON backup file"
+                      >
+                        <Download className="h-3.5 w-3.5 text-slate-500" /> Export
+                      </button>
+
+                      <label
+                        className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                        title="Import products from JSON or CSV backup"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-slate-500" /> Import
+                        <input
+                          type="file"
+                          accept=".json,.csv"
+                          className="hidden"
+                          onChange={handleImportProducts}
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProduct(null);
+                          setShowAddProduct(true);
+                        }}
+                        className="bg-slate-900 hover:bg-slate-800 font-semibold py-2 px-4 rounded-lg text-xs text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Product
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Products Container */}
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                    {selectedProductIds.length > 0 && (
+                      <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                            checked={filteredProductsAdmin.length > 0 && filteredProductsAdmin.every(p => selectedProductIds.includes(p.id))}
+                            onChange={(e) => handleSelectAllProducts(e.target.checked)}
+                          />
+                          <span className="text-xs font-semibold text-slate-800 tabular-nums">
+                            {selectedProductIds.length} selected
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleBulkStatusProducts('Active')}
+                            className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition cursor-pointer flex items-center gap-1.5"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                            Set Active
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleBulkStatusProducts('Draft')}
+                            className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition cursor-pointer flex items-center gap-1.5"
+                          >
+                            <EyeOff className="h-3.5 w-3.5 text-slate-500" />
+                            Set Draft
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleBulkDeleteProducts}
+                            className="px-3 py-1.5 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg text-xs font-semibold text-rose-700 transition cursor-pointer flex items-center gap-1.5"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {filteredProductsAdmin.length === 0 ? (
+                      <div className="py-14 px-6 text-center space-y-3">
+                        <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                          <Package className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">No products found</p>
+                          <p className="text-xs text-slate-500 mt-0.5">Adjust your search filters or add a new item to your catalog.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setProductQuery(''); setProductStatusFilter('All'); }}
+                          className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                        >
+                          Reset Filters
+                        </button>
+                      </div>
+                    ) : productViewMode === 'grid' ? (
+                      <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        {filteredProductsAdmin.map((prod) => {
+                          const inv = prod.inventory ?? 0;
+                          const isLow = inv <= 15;
+                          return (
+                            <div
+                              key={prod.id}
                               onClick={() => handleEditProductClick(prod)}
+                              className="group border border-slate-200 hover:border-slate-300 rounded-xl overflow-hidden bg-white transition-all cursor-pointer flex flex-col"
                             >
-                              <td className="p-4 w-12 text-center" onClick={(e) => e.stopPropagation()}>
-                                <input 
-                                  type="checkbox"
-                                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                                  checked={selectedProductIds.includes(prod.id)}
-                                  onChange={(e) => handleSelectProduct(prod.id, e.target.checked)}
-                                />
-                              </td>
-                              <td className="p-4 shrink-0">
-                                <img
-                                  src={prod.image}
-                                  alt=""
-                                  className="w-10 h-10 object-cover rounded-md bg-slate-50 border border-slate-100"
-                                  referrerPolicy="no-referrer"
-                                />
-                              </td>
-                              <td className="p-4 font-bold text-slate-900 leading-normal max-w-xs">{prod.title}</td>
-                              <td className="p-4 font-bold text-indigo-650">{prod.vendor}</td>
-                              <td className="p-4 text-center">
-                                <span className={`inline-block py-0.5 px-2 rounded-full font-black text-[9px] uppercase tracking-wider ${
-                                  prod.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-150' : 'bg-slate-100 text-slate-500'
-                                }`}>
-                                  {prod.status}
-                                </span>
-                              </td>
-                              <td className="p-4 text-center">
-                                <span className={`font-black text-xs ${prod.inventory <= 15 ? 'text-rose-500' : 'text-slate-800'}`}>
-                                  {prod.inventory} units {prod.inventory <= 15 ? '⚠️ low' : ''}
-                                </span>
-                              </td>
-                              <td className="p-4 text-right font-extrabold text-slate-900">£{prod.price.toFixed(2)}</td>
-                              <td className="p-4 text-center text-xs whitespace-nowrap">
-                                <div className="flex items-center justify-center gap-2">
-                                  {/* Edit Product Action */}
-                                  <div className="relative group/tooltip">
+                              <div className="relative aspect-4/3 bg-slate-100 overflow-hidden">
+                                {prod.image ? (
+                                  <img
+                                    src={prod.image}
+                                    alt={prod.title}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-slate-400">
+                                    <Package className="h-8 w-8" />
+                                  </div>
+                                )}
+                                <div className="absolute top-2.5 left-2.5" onClick={(e) => e.stopPropagation()}>
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedProductIds.includes(prod.id)}
+                                    onChange={(e) => handleSelectProduct(prod.id, e.target.checked)}
+                                    className="h-4 w-4 rounded border-slate-300 bg-white text-slate-900 cursor-pointer shadow-xs"
+                                  />
+                                </div>
+                              </div>
+                              <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                                    <span className="truncate">{prod.vendor || 'Atelier'}</span>
+                                    <span className={`font-semibold shrink-0 ${prod.status === 'Active' ? 'text-emerald-700' : 'text-slate-500'}`}>
+                                      {prod.status}
+                                    </span>
+                                  </div>
+                                  <h4 className="text-xs font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-1">
+                                    {prod.title}
+                                  </h4>
+                                  <div className="flex items-center justify-between pt-1">
+                                    <span className="text-sm font-bold text-slate-900 tabular-nums">
+                                      {formatPrice(prod.price, settingsCurrency)}
+                                    </span>
+                                    <span className={`text-[11px] font-medium tabular-nums ${isLow ? 'text-amber-600' : 'text-slate-500'}`}>
+                                      {inv} in stock
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="pt-2 border-t border-slate-100 flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
+                                  <span className="font-mono text-[10px] text-slate-400 truncate max-w-[100px]">
+                                    {prod.sku || 'No SKU'}
+                                  </span>
+                                  <div className="flex items-center gap-0.5">
                                     <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleEditProductClick(prod);
-                                      }}
-                                      className="p-1.5 bg-indigo-50 hover:bg-indigo-150 text-indigo-700 rounded-md transition-all cursor-pointer hover:scale-105"
-                                      aria-label="Edit"
-                                      title="Edit product"
+                                      type="button"
+                                      onClick={() => handleEditProductClick(prod)}
+                                      className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md cursor-pointer"
+                                      title="Edit"
                                     >
                                       <Pencil className="h-3.5 w-3.5" />
                                     </button>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                                      Edit
-                                    </div>
-                                  </div>
-
-                                  {/* Duplicate Action */}
-                                  <div className="relative group/tooltip">
                                     <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleDuplicateProduct(prod);
-                                      }}
-                                      className="p-1.5 bg-teal-50 hover:bg-teal-150 text-teal-700 rounded-md transition-all cursor-pointer hover:scale-105"
-                                      aria-label="Duplicate"
-                                      title="Duplicate product"
+                                      type="button"
+                                      onClick={() => handleDuplicateProduct(prod)}
+                                      className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                                      title="Duplicate"
                                     >
                                       <Copy className="h-3.5 w-3.5" />
                                     </button>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                                      Dup
-                                    </div>
-                                  </div>
-
-                                  {/* View Action */}
-                                  <div className="relative group/tooltip">
                                     <a
                                       href={`/products/${encodeURIComponent(prod.slug || prod.id)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="p-1.5 bg-sky-50 hover:bg-sky-150 text-sky-700 rounded-md transition-all cursor-pointer hover:scale-105 inline-flex items-center justify-center"
-                                      aria-label="View"
-                                      title="Preview product in new tab"
+                                      className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-md"
+                                      title="Preview in new tab"
                                     >
-                                      <Eye className="h-3.5 w-3.5" />
+                                      <ExternalLink className="h-3.5 w-3.5" />
                                     </a>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                                      View
-                                    </div>
-                                  </div>
-
-                                  {/* Delete Action */}
-                                  <div className="relative group/tooltip">
                                     <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleDeleteProduct(prod.id);
-                                      }}
-                                      className="p-1.5 bg-red-50 hover:bg-red-150 text-red-650 rounded-md transition-all cursor-pointer hover:scale-105"
-                                      aria-label="Delete"
-                                      title="Delete product"
+                                      type="button"
+                                      onClick={() => handleDeleteProduct(prod.id)}
+                                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md cursor-pointer"
+                                      title="Delete"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
-                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-black rounded shadow-lg opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                                      Del
-                                    </div>
                                   </div>
                                 </div>
-                              </td>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 font-semibold">
+                              <th className="py-3 px-4 w-11 text-center">
+                                <input
+                                  type="checkbox"
+                                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                                  checked={filteredProductsAdmin.length > 0 && filteredProductsAdmin.every(p => selectedProductIds.includes(p.id))}
+                                  onChange={(e) => handleSelectAllProducts(e.target.checked)}
+                                />
+                              </th>
+                              <th className="py-3 px-4">Product</th>
+                              <th className="py-3 px-4">Brand</th>
+                              <th className="py-3 px-4">Status</th>
+                              <th className="py-3 px-4 text-right">Inventory</th>
+                              <th className="py-3 px-4 text-right">Price</th>
+                              <th className="py-3 px-4 text-right">Actions</th>
                             </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {filteredProductsAdmin.map(prod => {
+                              const inv = prod.inventory ?? 0;
+                              const isLow = inv <= 15;
+                              const variantsCount = prod.concreteVariants?.length || 0;
+                              return (
+                                <tr
+                                  key={prod.id}
+                                  className="hover:bg-slate-50/70 cursor-pointer transition-colors group"
+                                  onClick={() => handleEditProductClick(prod)}
+                                >
+                                  <td className="py-3 px-4 w-11 text-center" onClick={(e) => e.stopPropagation()}>
+                                    <input
+                                      type="checkbox"
+                                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                                      checked={selectedProductIds.includes(prod.id)}
+                                      onChange={(e) => handleSelectProduct(prod.id, e.target.checked)}
+                                    />
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <div className="flex items-center gap-3 min-w-[240px]">
+                                      <div className="w-11 h-11 rounded-lg overflow-hidden bg-slate-100 border border-slate-200/80 shrink-0 flex items-center justify-center">
+                                        {prod.image ? (
+                                          <img
+                                            src={prod.image}
+                                            alt={prod.title}
+                                            className="w-full h-full object-cover"
+                                            referrerPolicy="no-referrer"
+                                          />
+                                        ) : (
+                                          <Package className="h-4 w-4 text-slate-400" />
+                                        )}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <span className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors block truncate max-w-xs">
+                                          {prod.title}
+                                        </span>
+                                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                                          <span>{prod.category || 'Catalog'}</span>
+                                          {prod.sku && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span className="font-mono text-[10px]">{prod.sku}</span>
+                                            </>
+                                          )}
+                                          {variantsCount > 0 && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span className="tabular-nums">{variantsCount} variants</span>
+                                            </>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="py-3 px-4 font-medium text-slate-700 whitespace-nowrap">{prod.vendor || 'Atelier'}</td>
+                                  <td className="py-3 px-4 whitespace-nowrap">
+                                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                                      prod.status === 'Active' ? 'text-emerald-700' : 'text-slate-500'
+                                    }`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${
+                                        prod.status === 'Active' ? 'bg-emerald-600' : 'bg-slate-400'
+                                      }`} />
+                                      <span>{prod.status}</span>
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4 text-right whitespace-nowrap tabular-nums">
+                                    <span className={`font-semibold ${isLow ? 'text-amber-600' : 'text-slate-800'}`}>
+                                      {inv} units
+                                    </span>
+                                    {isLow && (
+                                      <span className="block text-[10px] text-amber-600 font-medium">Low stock</span>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-4 text-right whitespace-nowrap tabular-nums">
+                                    <span className="font-semibold text-slate-900 block">
+                                      {formatPrice(prod.price, settingsCurrency)}
+                                    </span>
+                                    {prod.compareAtPrice > prod.price && (
+                                      <span className="text-[10px] text-slate-400 line-through block">
+                                        {formatPrice(prod.compareAtPrice, settingsCurrency)}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                    <div className="inline-flex items-center justify-end gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleEditProductClick(prod)}
+                                        className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition-colors cursor-pointer"
+                                        title="Edit product"
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDuplicateProduct(prod)}
+                                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                                        title="Duplicate product"
+                                      >
+                                        <Copy className="h-3.5 w-3.5" />
+                                      </button>
+                                      <a
+                                        href={`/products/${encodeURIComponent(prod.slug || prod.id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-md transition-colors inline-flex items-center justify-center"
+                                        title="Preview product in new tab"
+                                      >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                      </a>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteProduct(prod.id)}
+                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+                                        title="Delete product"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
-                </div>
-              </>
-            )}
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -8562,484 +9009,1036 @@ export default function AdminDashboard({
         )}
 
         {/* 6. FILES MANAGER BLOCK */}
-        {activeTab === 'files' && (
-          <div className="space-y-6">
-            
-            {/* Cloudinary CDN & Database Storage Status Banner */}
-            <div className="bg-gradient-to-r from-sky-50 via-white to-indigo-50/50 border border-sky-150 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-xs">
-                  <Cloud className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                      Cloudinary Media CDN & Database Storage
-                    </h3>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <CheckCircle2 className="h-2.5 w-2.5 text-emerald-600" />
-                      Active CDN & Backup
-                    </span>
+        {activeTab === 'files' && (() => {
+          const totalMedia = files.length;
+          const videosCount = files.filter(isVideoAsset).length;
+          const imagesCount = totalMedia - videosCount;
+          const cdnCount = files.filter(f => f.url?.includes('cloudinary')).length;
+
+          return (
+            <div className="space-y-5">
+              {/* Storage Summary & Cloudinary Settings */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+                    <Cloud className="h-5 w-5" />
                   </div>
-                  <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                    Images and MP4 videos uploaded across the store are stored on Cloudinary and tracked in your database
-                  </p>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">Media Asset Library</h3>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5 tabular-nums">
+                      <span>{totalMedia} total files</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{imagesCount} images</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{videosCount} videos</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{cdnCount} Cloudinary CDN</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowCloudinaryConfigModal(true)}
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <Settings className="h-3.5 w-3.5 text-slate-500" />
+                    <span>Cloudinary Credentials</span>
+                  </button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowCloudinaryConfigModal(true)}
-                  className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Settings className="h-3.5 w-3.5 text-slate-500" />
-                  <span>Cloudinary Credentials</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Header controls filter */}
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 bg-white border border-slate-200 p-4 rounded-xl shadow-xs">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
-                <div className="relative w-full sm:w-64">
-                  <input
-                    type="text"
-                    placeholder="Filter media files..."
-                    value={fileQuery}
-                    onChange={(e) => setFileQuery(e.target.value)}
-                    className="w-full text-xs p-2 pb-2 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500 bg-slate-50"
-                  />
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                </div>
-                <div className="px-3 py-1.5 bg-slate-100 rounded-lg text-slate-600 text-xs font-bold whitespace-nowrap self-start sm:self-auto flex items-center gap-1.5 border border-slate-150">
-                  <HardDrive className="h-3.5 w-3.5 text-slate-500" />
-                  <span>{filteredFiles.length} media files on list</span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
-                <button
-                  onClick={handleExportFiles}
-                  className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                  title="Export all media files list to JSON backup file"
-                >
-                  <Download className="h-3.5 w-3.5 text-slate-500" /> Export Backup
-                </button>
-
-                <label
-                  className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs cursor-pointer"
-                  title="Import media files from JSON backup"
-                >
-                  <Upload className="h-3.5 w-3.5 text-slate-500" /> Import Backup
-                  <input
-                    type="file"
-                    accept=".json"
-                    className="hidden"
-                    onChange={handleImportFiles}
-                  />
-                </label>
-
-                <button
-                  onClick={() => setShowAddFile(true)}
-                  className="bg-slate-900 hover:bg-slate-850 text-white font-bold text-xs p-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" /> Upload Image / Video Asset
-                </button>
-              </div>
-            </div>
-
-            {/* List files layout table */}
-            <div className="bg-white border rounded-xl overflow-hidden shadow-xs">
-              {/* Bulk Actions Bar for Files */}
-              {selectedFileIds.length > 0 && (
-                <div className="bg-slate-50 border-b border-slate-200 p-3 px-4 flex flex-wrap items-center justify-between gap-2 animate-fadeIn">
-                  <div className="flex items-center gap-3">
-                    <input 
-                      type="checkbox"
-                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                      checked={filteredFiles.length > 0 && filteredFiles.every(f => selectedFileIds.includes(f.id))}
-                      onChange={(e) => handleSelectAllFiles(e.target.checked)}
+              {/* Filter & Grid Controls Toolbar */}
+              <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 bg-white border border-slate-200 p-3.5 rounded-xl">
+                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+                  <div className="relative w-full sm:w-64">
+                    <input
+                      type="text"
+                      placeholder="Filter media by filename or alt text..."
+                      value={fileQuery}
+                      onChange={(e) => setFileQuery(e.target.value)}
+                      className="w-full text-xs py-2 pr-3 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-400 bg-slate-50/70 text-slate-800"
                     />
-                    <span className="text-xs font-bold text-slate-700">
-                      {selectedFileIds.length} selected <span className="text-slate-400 font-normal">({filteredFiles.length} total on list)</span>
-                    </span>
+                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                   </div>
-                  <div className="flex items-center gap-2">
+
+                  {/* Type Filter Segmented Control */}
+                  <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
+                    {([
+                      { id: 'all', label: 'All Media' },
+                      { id: 'image', label: 'Images' },
+                      { id: 'video', label: 'Videos' },
+                    ] as const).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setFileTypeFilter(tab.id)}
+                        className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                          fileTypeFilter === tab.id
+                            ? 'bg-white text-slate-900 shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Grid / List View Switch */}
+                  <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
                     <button
+                      type="button"
+                      onClick={() => setFileViewMode('grid')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                        fileViewMode === 'grid' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                      title="Grid view"
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5" />
+                      <span>Grid</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFileViewMode('list')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                        fileViewMode === 'list' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                      title="List view"
+                    >
+                      <List className="h-3.5 w-3.5" />
+                      <span>List</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {filteredFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectAllFiles(selectedFileIds.length !== filteredFiles.length)}
+                      className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 cursor-pointer whitespace-nowrap"
+                    >
+                      {selectedFileIds.length === filteredFiles.length && filteredFiles.length > 0 ? 'Deselect All' : 'Select All'}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleExportFiles}
+                    className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                    title="Export all media files list to JSON backup file"
+                  >
+                    <Download className="h-3.5 w-3.5 text-slate-500" /> Export
+                  </button>
+
+                  <label
+                    className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                    title="Import media files from JSON backup"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-slate-500" /> Import
+                    <input
+                      type="file"
+                      accept=".json"
+                      className="hidden"
+                      onChange={handleImportFiles}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAddFile(true)}
+                    className="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs py-2 px-4 rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Upload Asset
+                  </button>
+                </div>
+              </div>
+
+              {/* Files Container (Grid Default + List Switch) */}
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                {selectedFileIds.length > 0 && (
+                  <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                        checked={filteredFiles.length > 0 && filteredFiles.every(f => selectedFileIds.includes(f.id))}
+                        onChange={(e) => handleSelectAllFiles(e.target.checked)}
+                      />
+                      <span className="text-xs font-semibold text-slate-800 tabular-nums">
+                        {selectedFileIds.length} selected
+                      </span>
+                    </div>
+                    <button
+                      type="button"
                       onClick={handleBulkDeleteFiles}
-                      className="px-3 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-extrabold text-red-650 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                      className="px-3 py-1.5 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg text-xs font-semibold text-rose-700 transition cursor-pointer flex items-center gap-1.5"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Delete bulk
+                      Delete Selected
                     </button>
+                  </div>
+                )}
+
+                {filteredFiles.length === 0 ? (
+                  <div className="py-16 px-6 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                      <HardDrive className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">No media assets found</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Upload images or videos to manage them in your library grid.</p>
+                    </div>
+                    <div className="flex items-center justify-center gap-2">
+                      {(fileQuery || fileTypeFilter !== 'all') && (
+                        <button
+                          type="button"
+                          onClick={() => { setFileQuery(''); setFileTypeFilter('all'); }}
+                          className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                        >
+                          Clear Filters
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowAddFile(true)}
+                        className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer"
+                      >
+                        Upload First Asset
+                      </button>
+                    </div>
+                  </div>
+                ) : fileViewMode === 'grid' ? (
+                  <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                    {filteredFiles.map((file) => {
+                      const isVid = isVideoAsset(file);
+                      const isChecked = selectedFileIds.includes(file.id);
+                      const isCopied = copiedFileId === file.id;
+
+                      return (
+                        <div
+                          key={file.id}
+                          className={`group border rounded-xl overflow-hidden bg-white transition-all flex flex-col ${
+                            isChecked ? 'border-slate-900 ring-1 ring-slate-900' : 'border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          {/* Media Thumbnail Stage */}
+                          <div
+                            onClick={() => setPreviewFileModal(file)}
+                            className="relative aspect-4/3 bg-slate-100 overflow-hidden cursor-pointer"
+                          >
+                            {isVid ? (
+                              <div className="w-full h-full bg-slate-900 relative flex items-center justify-center">
+                                <video src={file.url} className="w-full h-full object-cover opacity-85" preload="metadata" />
+                                <div className="w-9 h-9 rounded-full bg-white/90 text-slate-900 flex items-center justify-center shadow-md absolute">
+                                  <Play className="h-4 w-4 fill-slate-900 ml-0.5" />
+                                </div>
+                              </div>
+                            ) : (
+                              <img
+                                src={file.url}
+                                alt={file.altText || file.fileName}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                referrerPolicy="no-referrer"
+                              />
+                            )}
+
+                            {/* Selection Checkbox */}
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className={`absolute top-2.5 left-2.5 z-10 transition-opacity ${
+                                isChecked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="rounded border-slate-300 bg-white text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer shadow-xs"
+                                checked={isChecked}
+                                onChange={(e) => handleSelectFile(file.id, e.target.checked)}
+                              />
+                            </div>
+
+                            {/* Quick Hover Scrim & Actions */}
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-2.5 pt-6 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between gap-1">
+                              <span className="text-[10px] font-medium text-white/95 truncate">
+                                {file.size}
+                              </span>
+                              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyFileUrl(file)}
+                                  className="p-1.5 rounded-md bg-white/90 hover:bg-white text-slate-800 cursor-pointer"
+                                  title="Copy asset URL"
+                                >
+                                  {isCopied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewFileModal(file)}
+                                  className="p-1.5 rounded-md bg-white/90 hover:bg-white text-slate-800 cursor-pointer"
+                                  title="Inspect asset"
+                                >
+                                  <Eye className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Card Metadata & Footer */}
+                          <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                {isVid ? (
+                                  <Film className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                                ) : (
+                                  <ImageIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                                )}
+                                <p
+                                  onClick={() => setPreviewFileModal(file)}
+                                  className="text-xs font-semibold text-slate-900 truncate cursor-pointer hover:text-indigo-700"
+                                  title={file.fileName}
+                                >
+                                  {file.fileName}
+                                </p>
+                              </div>
+                              <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                                {file.altText || file.references || 'Storefront Asset'}
+                              </p>
+                            </div>
+
+                            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                              <span className="truncate">
+                                {file.url?.includes('cloudinary') ? 'Cloudinary' : 'Database'}
+                                <span aria-hidden="true"> · </span>
+                                <span className="tabular-nums">{file.size}</span>
+                              </span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyFileUrl(file)}
+                                  className="px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded cursor-pointer"
+                                >
+                                  {isCopied ? 'Copied' : 'Copy'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteFile(file.id)}
+                                  className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                                  title="Delete asset"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 font-semibold">
+                          <th className="py-3 px-4 w-11 text-center">
+                            <input
+                              type="checkbox"
+                              className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                              checked={filteredFiles.length > 0 && filteredFiles.every(f => selectedFileIds.includes(f.id))}
+                              onChange={(e) => handleSelectAllFiles(e.target.checked)}
+                            />
+                          </th>
+                          <th className="py-3 px-4">Asset</th>
+                          <th className="py-3 px-4">Alt Text</th>
+                          <th className="py-3 px-4">Storage</th>
+                          <th className="py-3 px-4">Size</th>
+                          <th className="py-3 px-4">Added</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredFiles.map(file => {
+                          const isVid = isVideoAsset(file);
+                          const isCopied = copiedFileId === file.id;
+                          return (
+                            <tr key={file.id} className="hover:bg-slate-50/70 transition-colors">
+                              <td className="py-3 px-4 w-11 text-center">
+                                <input
+                                  type="checkbox"
+                                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
+                                  checked={selectedFileIds.includes(file.id)}
+                                  onChange={(e) => handleSelectFile(file.id, e.target.checked)}
+                                />
+                              </td>
+                              <td className="py-3 px-4">
+                                <div
+                                  onClick={() => setPreviewFileModal(file)}
+                                  className="flex items-center gap-3 cursor-pointer group min-w-[200px]"
+                                >
+                                  {isVid ? (
+                                    <div className="w-11 h-11 rounded-lg bg-slate-900 relative flex items-center justify-center overflow-hidden border border-slate-200 shrink-0">
+                                      <video src={file.url} className="w-full h-full object-cover opacity-80" preload="metadata" />
+                                      <Play className="h-3.5 w-3.5 text-white fill-white absolute" />
+                                    </div>
+                                  ) : (
+                                    <img
+                                      src={file.url}
+                                      alt={file.altText}
+                                      className="w-11 h-11 object-cover rounded-lg bg-slate-100 border border-slate-200 shrink-0"
+                                      referrerPolicy="no-referrer"
+                                    />
+                                  )}
+                                  <div className="min-w-0">
+                                    <span className="font-mono text-[11px] font-semibold text-slate-900 group-hover:text-indigo-700 block truncate max-w-xs">
+                                      {file.fileName}
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 block truncate">{file.references}</span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-slate-600 max-w-xs truncate">{file.altText || '—'}</td>
+                              <td className="py-3 px-4 whitespace-nowrap text-slate-600">
+                                {file.url?.includes('cloudinary') ? 'Cloudinary CDN' : 'Database'}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap tabular-nums text-slate-700 font-medium">{file.size}</td>
+                              <td className="py-3 px-4 whitespace-nowrap text-slate-500 tabular-nums">{file.dateAdded}</td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyFileUrl(file)}
+                                    className="px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                                  >
+                                    {isCopied ? 'Copied' : 'Copy URL'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewFileModal(file)}
+                                    className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                                    title="Preview"
+                                  >
+                                    <Eye className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteFile(file.id)}
+                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md cursor-pointer"
+                                    title="Delete"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Media Asset Lightbox Preview Modal */}
+              {previewFileModal && (
+                <div
+                  onClick={() => setPreviewFileModal(null)}
+                  className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]"
+                  >
+                    <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-semibold text-slate-900 truncate">{previewFileModal.fileName}</h4>
+                        <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                          {previewFileModal.size} · {previewFileModal.dateAdded} · {previewFileModal.references}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewFileModal(null)}
+                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="bg-slate-950 flex items-center justify-center p-4 min-h-[300px] max-h-[60vh] overflow-hidden">
+                      {isVideoAsset(previewFileModal) ? (
+                        <video
+                          src={previewFileModal.url}
+                          controls
+                          autoPlay
+                          className="max-h-[55vh] max-w-full rounded"
+                        />
+                      ) : (
+                        <img
+                          src={previewFileModal.url}
+                          alt={previewFileModal.altText}
+                          className="max-h-[55vh] max-w-full object-contain rounded"
+                          referrerPolicy="no-referrer"
+                        />
+                      )}
+                    </div>
+
+                    <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="text-xs text-slate-600 truncate font-mono bg-white border border-slate-200 px-3 py-1.5 rounded-lg flex-1">
+                        {previewFileModal.url}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyFileUrl(previewFileModal)}
+                          className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
+                        >
+                          {copiedFileId === previewFileModal.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          <span>{copiedFileId === previewFileModal.id ? 'Copied URL' : 'Copy URL'}</span>
+                        </button>
+                        <a
+                          href={previewFileModal.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1.5"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>Open</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const targetId = previewFileModal.id;
+                            setPreviewFileModal(null);
+                            handleDeleteFile(targetId);
+                          }}
+                          className="px-3 py-2 bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-lg cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/75 border-b border-slate-200 text-[10px] text-slate-450 font-bold uppercase tracking-widest">
-                      <th className="p-4 w-12 text-center">
-                        <input 
-                          type="checkbox"
-                          className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                          checked={filteredFiles.length > 0 && filteredFiles.every(f => selectedFileIds.includes(f.id))}
-                          onChange={(e) => handleSelectAllFiles(e.target.checked)}
-                        />
-                      </th>
-                      <th className="p-4">Media Thumbnail</th>
-                      <th className="p-4">File Name</th>
-                      <th className="p-4">Alternative Alt Text</th>
-                      <th className="p-4">Date Uploaded</th>
-                      <th className="p-4">Size & Storage</th>
-                      <th className="p-4">Linked Reference</th>
-                      <th className="p-4 text-center">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredFiles.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="text-center py-12 text-slate-400">No media assets configured.</td>
-                      </tr>
-                    ) : (
-                      filteredFiles.map(file => {
-                        const isVid = file.resourceType === 'video' || 
-                                      file.fileName?.toLowerCase().endsWith('.mp4') || 
-                                      file.fileName?.toLowerCase().endsWith('.webm') || 
-                                      file.url?.toLowerCase().includes('.mp4') || 
-                                      file.url?.toLowerCase().includes('/video/upload/');
-
-                        return (
-                          <tr key={file.id} className="hover:bg-slate-50/50">
-                            <td className="p-4 w-12 text-center">
-                              <input 
-                                type="checkbox"
-                                className="rounded border-slate-300 text-slate-900 focus:ring-slate-500 h-4 w-4 cursor-pointer"
-                                checked={selectedFileIds.includes(file.id)}
-                                onChange={(e) => handleSelectFile(file.id, e.target.checked)}
-                              />
-                            </td>
-                            <td className="p-4 shrink-0">
-                              {isVid ? (
-                                <div className="w-12 h-12 rounded-md bg-black relative flex items-center justify-center overflow-hidden border border-slate-200">
-                                  <video src={file.url} className="w-full h-full object-cover opacity-80" preload="metadata" />
-                                  <Play className="h-4 w-4 text-white fill-white absolute" />
-                                </div>
-                              ) : (
-                                <img
-                                  src={file.url}
-                                  alt={file.altText}
-                                  className="w-12 h-12 object-cover rounded-md bg-slate-50 border border-slate-100"
-                                  referrerPolicy="no-referrer"
-                                />
-                              )}
-                            </td>
-                            <td className="p-4 text-slate-905 max-w-xs font-mono font-bold leading-normal text-[11px] truncate">
-                              <div className="flex items-center gap-1.5">
-                                {isVid ? (
-                                  <Film className="h-3 w-3 text-indigo-600 shrink-0" />
-                                ) : (
-                                  <ImageIcon className="h-3 w-3 text-slate-400 shrink-0" />
-                                )}
-                                <span className="truncate">{file.fileName}</span>
-                              </div>
-                            </td>
-                            <td className="p-4 text-slate-500 max-w-xs truncate">{file.altText}</td>
-                            <td className="p-4 text-slate-400">{file.dateAdded}</td>
-                            <td className="p-4 text-slate-700">
-                              <div className="font-semibold">{file.size}</div>
-                              {file.url?.includes('cloudinary') ? (
-                                <span className="inline-flex items-center gap-0.5 text-[8px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200 mt-0.5">
-                                  <Cloud className="h-2 w-2 text-sky-600" /> Cloudinary CDN
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-0.5 text-[8px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 mt-0.5">
-                                  <Database className="h-2 w-2 text-emerald-600" /> Database Stored
-                                </span>
-                              )}
-                            </td>
-                            <td className="p-4 text-indigo-600 font-bold">{file.references}</td>
-                            <td className="p-4 text-center">
-                              <button
-                                onClick={() => handleDeleteFile(file.id)}
-                                className="text-red-500 hover:text-red-700 font-extrabold cursor-pointer"
-                              >
-                                Delete
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Cloudinary & Database Media Uploader Modal */}
-            {showAddFile && (
-              <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-md w-full shadow-2xl animate-scale text-left">
-                  <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 bg-gradient-to-br from-sky-500 to-indigo-600 text-white rounded-xl shadow-xs">
-                        <Upload className="h-4 w-4" />
+              {/* Cloudinary & Database Media Uploader Modal */}
+              {showAddFile && (
+                <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-md w-full shadow-2xl animate-scale text-left">
+                    <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
+                      <div className="flex items-center gap-2">
+                        <div className="p-2 bg-slate-900 text-white rounded-xl">
+                          <Upload className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-slate-900 text-sm">Upload Media Asset</h3>
+                          <p className="text-[11px] text-slate-500">Image & MP4 Video CDN with Database Backup</p>
+                        </div>
                       </div>
+                      <button onClick={() => setShowAddFile(false)} className="text-slate-400 hover:text-slate-650 cursor-pointer text-xs font-bold p-1">Close</button>
+                    </div>
+
+                    <div className="space-y-4 text-xs">
+                      <ImageUploadInput
+                        label="Select or Drag Image / Video File"
+                        value={newFileForm.url}
+                        onChange={(uploadedUrl) => {
+                          const isVid = uploadedUrl.includes('.mp4') || uploadedUrl.includes('.webm') || uploadedUrl.includes('/video/upload/');
+                          setNewFileForm(prev => ({
+                            ...prev,
+                            url: uploadedUrl,
+                            fileName: prev.fileName || (isVid ? `runway-video-${Date.now()}.mp4` : `media-asset-${Date.now()}.png`),
+                            resourceType: isVid ? 'video' : 'image'
+                          }));
+                        }}
+                        accept="image/*,video/*"
+                        resourceType="auto"
+                        allowMediaLibrary={false}
+                        placeholder="Paste Cloudinary / HTTPS URL or drop file..."
+                      />
+
                       <div>
-                        <h3 className="font-extrabold text-slate-900 text-sm">Upload Media to Cloudinary</h3>
-                        <p className="text-[10px] text-slate-500">Image & MP4 Video CDN with Database Backup</p>
+                        <label className="block font-semibold text-slate-600 text-xs mb-1">Custom File Name</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. silk-blazer-lookbook.png or runway.mp4"
+                          value={newFileForm.fileName}
+                          onChange={(e) => setNewFileForm({ ...newFileForm, fileName: e.target.value })}
+                          className="w-full border border-slate-200 p-2.5 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-slate-500 bg-slate-50"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-600 text-xs mb-1">Alternative Alt Description</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Atelier Fall Runway Showcase"
+                          value={newFileForm.altText}
+                          onChange={(e) => setNewFileForm({ ...newFileForm, altText: e.target.value })}
+                          className="w-full border border-slate-200 p-2.5 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-slate-500 bg-slate-50"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowAddFile(false)}
+                          className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold rounded-lg text-xs hover:bg-slate-50 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!newFileForm.url}
+                          onClick={handleAddFileSubmit}
+                          className="px-5 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold rounded-lg text-xs cursor-pointer flex items-center gap-1.5"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Save to Library
+                        </button>
                       </div>
                     </div>
-                    <button onClick={() => setShowAddFile(false)} className="text-slate-400 hover:text-slate-650 cursor-pointer text-xs font-bold p-1">Close</button>
-                  </div>
-
-                  <div className="space-y-4 text-xs">
-                    <ImageUploadInput
-                      label="Select or Drag Image / Video File"
-                      value={newFileForm.url}
-                      onChange={(uploadedUrl) => {
-                        const isVid = uploadedUrl.includes('.mp4') || uploadedUrl.includes('.webm') || uploadedUrl.includes('/video/upload/');
-                        setNewFileForm(prev => ({
-                          ...prev,
-                          url: uploadedUrl,
-                          fileName: prev.fileName || (isVid ? `runway-video-${Date.now()}.mp4` : `media-asset-${Date.now()}.png`),
-                          resourceType: isVid ? 'video' : 'image'
-                        }));
-                      }}
-                      accept="image/*,video/*"
-                      resourceType="auto"
-                      allowMediaLibrary={false}
-                      placeholder="Paste Cloudinary / HTTPS URL or drop file..."
-                    />
-
-                    <div>
-                      <label className="block font-bold text-slate-600 uppercase tracking-widest text-[9px] mb-1">Custom File Name</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Clew_Spearmint_pack.png or runway.mp4"
-                        value={newFileForm.fileName}
-                        onChange={(e) => setNewFileForm({ ...newFileForm, fileName: e.target.value })}
-                        className="w-full border border-slate-250 p-2.5 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-650 bg-slate-50"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block font-bold text-slate-600 uppercase tracking-widest text-[9px] mb-1">Alternative Alt Description</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Atelier Fall Runway Showcase"
-                        value={newFileForm.altText}
-                        onChange={(e) => setNewFileForm({ ...newFileForm, altText: e.target.value })}
-                        className="w-full border border-slate-250 p-2.5 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-650 bg-slate-50"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowAddFile(false)}
-                        className="px-4 py-2 border border-slate-200 text-slate-600 font-bold rounded-xl text-xs hover:bg-slate-50 cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!newFileForm.url}
-                        onClick={handleAddFileSubmit}
-                        className="px-5 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold rounded-xl text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        Save to Media Library
-                      </button>
-                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Cloudinary Credentials Config Modal */}
-            {showCloudinaryConfigModal && (
-              <div 
-                className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn"
-                onClick={() => setShowCloudinaryConfigModal(false)}
-              >
-                <div 
-                  className="max-w-2xl w-full animate-scale"
-                  onClick={(e) => e.stopPropagation()}
+              {/* Cloudinary Credentials Config Modal */}
+              {showCloudinaryConfigModal && (
+                <div
+                  className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn"
+                  onClick={() => setShowCloudinaryConfigModal(false)}
                 >
-                  <CloudinarySettingsCard onConfigChanged={() => {}} />
+                  <div
+                    className="max-w-2xl w-full animate-scale"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <CloudinarySettingsCard onConfigChanged={() => {}} />
+                  </div>
                 </div>
-              </div>
-            )}
-
-          </div>
-        )}
+              )}
+            </div>
+          );
+        })()}
 
         {/* 7. CUSTOMERS BLOCK */}
-        {activeTab === 'customers' && (
-          <div className="space-y-6">
-            
-            {/* Header control toolbar */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white border border-slate-200 p-4 rounded-xl shadow-xs">
-              <div className="relative w-full sm:w-64">
-                <input
-                  type="text"
-                  placeholder="Filter client files, names..."
-                  value={customerQuery}
-                  onChange={(e) => setCustomerQuery(e.target.value)}
-                  className="w-full text-xs p-2 pb-2 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500 bg-slate-50"
-                />
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-              </div>
+        {activeTab === 'customers' && (() => {
+          const totalCusts = customers.length;
+          const subscribedCusts = customers.filter(c => c.subscriptionStatus === 'Subscribed').length;
+          const totalCustOrders = customers.reduce((sum, c) => sum + (c.ordersCount || 0), 0);
+          const totalCustRevenue = customers.reduce((sum, c) => sum + (c.amountSpent || 0), 0);
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={handleExportCustomers}
-                  className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                  title="Export all customers to JSON backup file"
-                >
-                  <Download className="h-3.5 w-3.5 text-slate-500" /> Export Backup
-                </button>
+          const customerDetailOrders = selectedCustomerDetail
+            ? orders.filter(o => o.customerEmail.toLowerCase() === selectedCustomerDetail.email.toLowerCase())
+            : [];
 
-                <label
-                  className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs cursor-pointer"
-                  title="Import customers from JSON backup"
-                >
-                  <Upload className="h-3.5 w-3.5 text-slate-500" /> Import Backup
-                  <input
-                    type="file"
-                    accept=".json"
-                    className="hidden"
-                    onChange={handleImportCustomers}
-                  />
-                </label>
-
-                <button
-                  onClick={() => setShowAddCustomer(true)}
-                  className="bg-slate-900 hover:bg-slate-850 text-white font-bold text-xs p-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" /> Add Register Customer Profile
-                </button>
-              </div>
-            </div>
-
-            {/* Customers details list */}
-            <div className="bg-white border rounded-xl overflow-hidden shadow-xs">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/75 border-b border-slate-200 text-[10px] text-slate-450 font-bold uppercase tracking-widest">
-                      <th className="p-4">Customer Name</th>
-                      <th className="p-4">Email</th>
-                      <th className="p-4">Delivery Location</th>
-                      <th className="p-4 text-center">Subscription Status</th>
-                      <th className="p-4 text-center">Total Orders Count</th>
-                      <th className="p-4 text-right font-sans">Total Spent Amount</th>
-                      <th className="p-4 text-center">Reference profile</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredCustomers.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="text-center py-12 text-slate-400">No Customers configured on store directory.</td>
-                      </tr>
-                    ) : (
-                      filteredCustomers.map(cust => (
-                        <tr key={cust.id} className="hover:bg-slate-50/50">
-                          <td className="p-4 font-black text-slate-900">{cust.name}</td>
-                          <td className="p-4 text-slate-500">{cust.email}</td>
-                          <td className="p-4 text-slate-700">{cust.location}</td>
-                          <td className="p-4 text-center">
-                            <span className={`inline-block py-0.5 px-2 rounded-full font-bold text-[9px] uppercase tracking-wider ${
-                              cust.subscriptionStatus === 'Subscribed' ? 'bg-emerald-50 text-emerald-700 border border-emerald-150' : 'bg-slate-100 text-slate-400'
-                            }`}>
-                              {cust.subscriptionStatus}
-                            </span>
-                          </td>
-                          <td className="p-4 text-center font-bold text-slate-800">{cust.ordersCount} buys</td>
-                          <td className="p-4 text-right font-extrabold text-slate-950">£{cust.amountSpent.toFixed(2)}</td>
-                          <td className="p-4 text-center font-bold text-[10px] text-slate-400 uppercase">Registered</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Add Customer Modal */}
-            {showAddCustomer && (
-              <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-                <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full shadow-2xl animate-scale">
-                  <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
-                    <h3 className="font-extrabold text-slate-800 text-sm">Register Custom Client Profile</h3>
-                    <button onClick={() => setShowAddCustomer(false)} className="text-slate-400 hover:text-slate-650 cursor-pointer text-xs font-bold">Close</button>
-                  </div>
-
-                  <form onSubmit={handleAddCustomerSubmit} className="space-y-4 text-xs">
-                    <div>
-                      <label className="block font-bold text-slate-600 uppercase tracking-widest text-[9px] mb-1">Full Name</label>
-                      <input
-                        id="cust-form-name"
-                        type="text"
-                        required
-                        placeholder="e.g. Sandra Kaneshiro"
-                        value={newCustomerForm.name}
-                        onChange={(e) => setNewCustomerForm({ ...newCustomerForm, name: e.target.value })}
-                        className="w-full border p-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-600 uppercase tracking-widest text-[9px] mb-1">Email Address</label>
-                      <input
-                        id="cust-form-email"
-                        type="email"
-                        required
-                        placeholder="e.g. sandra.k@gmail.com"
-                        value={newCustomerForm.email}
-                        onChange={(e) => setNewCustomerForm({ ...newCustomerForm, email: e.target.value })}
-                        className="w-full border p-2.5 rounded-lg focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-600 uppercase tracking-widest text-[9px] mb-1">Delivery address country</label>
-                      <input
-                        id="cust-form-loc"
-                        type="text"
-                        placeholder="e.g. Honolulu HI, United States"
-                        value={newCustomerForm.location}
-                        onChange={(e) => setNewCustomerForm({ ...newCustomerForm, location: e.target.value })}
-                        className="w-full border p-2.5 rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-600 uppercase tracking-widest text-[9px] mb-1">Subscription plan status</label>
-                      <select
-                        id="cust-form-subs"
-                        value={newCustomerForm.subscriptionStatus}
-                        onChange={(e) => setNewCustomerForm({ ...newCustomerForm, subscriptionStatus: e.target.value as any })}
-                        className="w-full border p-2.5 rounded-lg focus:outline-none"
-                      >
-                        <option value="Subscribed">Subscribed (Active Plans)</option>
-                        <option value="Not subscribed">Not subscribed</option>
-                      </select>
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg cursor-pointer"
-                    >
-                      Publish Client Record
-                    </button>
-                  </form>
+          return (
+            <div className="space-y-5">
+              {/* Summary Metrics Strip */}
+              <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                <div className="p-4">
+                  <span className="text-[11px] font-medium text-slate-500 block">Registered Customers</span>
+                  <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalCusts}</span>
+                </div>
+                <div className="p-4">
+                  <span className="text-[11px] font-medium text-slate-500 block">Email Subscribers</span>
+                  <span className="text-xl font-bold text-emerald-700 tabular-nums mt-1 block">{subscribedCusts}</span>
+                </div>
+                <div className="p-4">
+                  <span className="text-[11px] font-medium text-slate-500 block">Total Customer Orders</span>
+                  <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalCustOrders}</span>
+                </div>
+                <div className="p-4">
+                  <span className="text-[11px] font-medium text-slate-500 block">Lifetime Revenue</span>
+                  <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">
+                    {formatPrice(totalCustRevenue, settingsCurrency)}
+                  </span>
                 </div>
               </div>
-            )}
 
-          </div>
-        )}
+              {/* Control Toolbar */}
+              <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 bg-white border border-slate-200 p-3.5 rounded-xl">
+                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+                  <div className="relative w-full sm:w-64">
+                    <input
+                      type="text"
+                      placeholder="Search name, email, location..."
+                      value={customerQuery}
+                      onChange={(e) => setCustomerQuery(e.target.value)}
+                      className="w-full text-xs py-2 pr-3 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-400 bg-slate-50/70 text-slate-800"
+                    />
+                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  </div>
+
+                  {/* Subscription Segmented Filter */}
+                  <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
+                    {(['All', 'Subscribed', 'Not subscribed'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setCustomerSubFilter(tab)}
+                        className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                          customerSubFilter === tab
+                            ? 'bg-white text-slate-900 shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {tab}
+                      </button>
+                    ))}
+                  </div>
+
+                  <select
+                    value={customerSortBy}
+                    onChange={(e) => setCustomerSortBy(e.target.value as any)}
+                    className="text-xs py-2 px-3 border border-slate-200 rounded-lg bg-slate-50/70 text-slate-700 font-medium focus:outline-none cursor-pointer"
+                  >
+                    <option value="default">Sort: Default</option>
+                    <option value="spent">Sort: Highest Spend</option>
+                    <option value="orders">Sort: Most Orders</option>
+                    <option value="name">Sort: Name A–Z</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleExportCustomers}
+                    className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                    title="Export all customers to JSON backup file"
+                  >
+                    <Download className="h-3.5 w-3.5 text-slate-500" /> Export
+                  </button>
+
+                  <label
+                    className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                    title="Import customers from JSON backup"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-slate-500" /> Import
+                    <input
+                      type="file"
+                      accept=".json"
+                      className="hidden"
+                      onChange={handleImportCustomers}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAddCustomer(true)}
+                    className="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs py-2 px-4 rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add Customer
+                  </button>
+                </div>
+              </div>
+
+              {/* Customers Table */}
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                {filteredCustomers.length === 0 ? (
+                  <div className="py-14 px-6 text-center space-y-3">
+                    <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">No customer profiles found</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Try resetting your search filters or register a new client profile.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setCustomerQuery(''); setCustomerSubFilter('All'); }}
+                      className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 font-semibold">
+                          <th className="py-3 px-4">Customer</th>
+                          <th className="py-3 px-4">Location</th>
+                          <th className="py-3 px-4">Subscription</th>
+                          <th className="py-3 px-4 text-right">Orders</th>
+                          <th className="py-3 px-4 text-right">Total Spent</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredCustomers.map(cust => {
+                          const initials = (cust.name || 'C')
+                            .split(' ')
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map(s => s[0]?.toUpperCase())
+                            .join('');
+                          const isSubscribed = cust.subscriptionStatus === 'Subscribed';
+
+                          return (
+                            <tr
+                              key={cust.id}
+                              onClick={() => setSelectedCustomerDetail(cust)}
+                              className="hover:bg-slate-50/70 transition-colors cursor-pointer group"
+                            >
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-3 min-w-[220px]">
+                                  <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center shrink-0">
+                                    {initials}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="font-semibold text-slate-900 group-hover:text-indigo-700 block truncate">
+                                      {cust.name}
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 block truncate">
+                                      {cust.email}
+                                    </span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-slate-600">
+                                <div className="flex items-center gap-1.5 max-w-[200px] truncate">
+                                  <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                                  <span className="truncate">{cust.location || 'Unspecified'}</span>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                                  isSubscribed ? 'text-emerald-700' : 'text-slate-500'
+                                }`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isSubscribed ? 'bg-emerald-600' : 'bg-slate-400'}`} />
+                                  <span>{cust.subscriptionStatus}</span>
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-right font-medium text-slate-700 tabular-nums whitespace-nowrap">
+                                {cust.ordersCount} orders
+                              </td>
+                              <td className="py-3 px-4 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                                {formatPrice(cust.amountSpent, settingsCurrency)}
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedCustomerDetail(cust)}
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                                >
+                                  Inspect
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Customer Profile Detail Modal */}
+              {selectedCustomerDetail && (
+                <div
+                  onClick={() => setSelectedCustomerDetail(null)}
+                  className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full overflow-hidden shadow-2xl"
+                  >
+                    <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-base font-semibold text-slate-900">{selectedCustomerDetail.name}</h3>
+                        <p className="text-xs text-slate-500">{selectedCustomerDetail.email}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCustomerDetail(null)}
+                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="p-6 space-y-5 text-xs max-h-[70vh] overflow-y-auto">
+                      <div className="grid grid-cols-3 border border-slate-200 rounded-xl divide-x divide-slate-200">
+                        <div className="p-3">
+                          <span className="text-[11px] text-slate-500 block">Orders</span>
+                          <span className="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">
+                            {selectedCustomerDetail.ordersCount}
+                          </span>
+                        </div>
+                        <div className="p-3">
+                          <span className="text-[11px] text-slate-500 block">Total Spent</span>
+                          <span className="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">
+                            {formatPrice(selectedCustomerDetail.amountSpent, settingsCurrency)}
+                          </span>
+                        </div>
+                        <div className="p-3">
+                          <span className="text-[11px] text-slate-500 block">Store Credit</span>
+                          <span className="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">
+                            {formatPrice(selectedCustomerDetail.storeCredit || 0, settingsCurrency)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Profile Details</span>
+                        <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+                          <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                            <span className="text-slate-500">Location</span>
+                            <span className="font-medium text-slate-900 text-right">{selectedCustomerDetail.location || '—'}</span>
+                          </div>
+                          <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                            <span className="text-slate-500">Email Marketing</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextStatus = selectedCustomerDetail.subscriptionStatus === 'Subscribed' ? 'Not subscribed' : 'Subscribed';
+                                const updated = customers.map(c =>
+                                  c.id === selectedCustomerDetail.id ? { ...c, subscriptionStatus: nextStatus as any } : c
+                                );
+                                onUpdateCustomers(updated);
+                                setSelectedCustomerDetail({ ...selectedCustomerDetail, subscriptionStatus: nextStatus as any });
+                              }}
+                              className="font-semibold text-indigo-700 hover:underline cursor-pointer"
+                            >
+                              {selectedCustomerDetail.subscriptionStatus} (Toggle)
+                            </button>
+                          </div>
+                          <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                            <span className="text-slate-500">Saved Wishlist Items</span>
+                            <span className="font-medium text-slate-900 tabular-nums">
+                              {selectedCustomerDetail.wishlist?.length || 0}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                          Recent Orders ({customerDetailOrders.length})
+                        </span>
+                        {customerDetailOrders.length === 0 ? (
+                          <p className="text-xs text-slate-500 py-3 px-3.5 border border-slate-200 rounded-xl bg-slate-50">
+                            No orders linked to this email yet.
+                          </p>
+                        ) : (
+                          <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+                            {customerDetailOrders.slice(0, 5).map(ord => (
+                              <div key={ord.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                <div>
+                                  <span className="font-mono font-semibold text-slate-900">#{ord.id}</span>
+                                  <span className="text-slate-400 mx-1.5">·</span>
+                                  <span className="text-slate-500">{ord.date}</span>
+                                </div>
+                                <div className="text-right tabular-nums">
+                                  <span className="font-semibold text-slate-900">{formatPrice(ord.total, settingsCurrency)}</span>
+                                  <span className="text-slate-400 mx-1.5">·</span>
+                                  <span className="text-slate-600">{ord.fulfillmentStatus}</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const idToRemove = selectedCustomerDetail.id;
+                          triggerConfirm(`Remove ${selectedCustomerDetail.name} from customer directory?`, () => {
+                            onUpdateCustomers(customers.filter(c => c.id !== idToRemove));
+                            setSelectedCustomerDetail(null);
+                          }, 'Delete Customer');
+                        }}
+                        className="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                      >
+                        Delete Customer
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCustomerDetail(null)}
+                        className="px-4 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-lg cursor-pointer"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Add Customer Modal */}
+              {showAddCustomer && (
+                <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+                  <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full shadow-2xl animate-scale">
+                    <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
+                      <h3 className="font-bold text-slate-900 text-sm">Register Customer Profile</h3>
+                      <button onClick={() => setShowAddCustomer(false)} className="text-slate-400 hover:text-slate-650 cursor-pointer text-xs font-bold">Close</button>
+                    </div>
+
+                    <form onSubmit={handleAddCustomerSubmit} className="space-y-4 text-xs">
+                      <div>
+                        <label className="block font-semibold text-slate-600 text-xs mb-1">Full Name</label>
+                        <input
+                          id="cust-form-name"
+                          type="text"
+                          required
+                          placeholder="e.g. Sandra Kaneshiro"
+                          value={newCustomerForm.name}
+                          onChange={(e) => setNewCustomerForm({ ...newCustomerForm, name: e.target.value })}
+                          className="w-full border border-slate-200 p-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-600 text-xs mb-1">Email Address</label>
+                        <input
+                          id="cust-form-email"
+                          type="email"
+                          required
+                          placeholder="e.g. sandra.k@gmail.com"
+                          value={newCustomerForm.email}
+                          onChange={(e) => setNewCustomerForm({ ...newCustomerForm, email: e.target.value })}
+                          className="w-full border border-slate-200 p-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-600 text-xs mb-1">Delivery Location</label>
+                        <input
+                          id="cust-form-loc"
+                          type="text"
+                          placeholder="e.g. New York, United States"
+                          value={newCustomerForm.location}
+                          onChange={(e) => setNewCustomerForm({ ...newCustomerForm, location: e.target.value })}
+                          className="w-full border border-slate-200 p-2.5 rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-600 text-xs mb-1">Email Subscription Status</label>
+                        <select
+                          id="cust-form-subs"
+                          value={newCustomerForm.subscriptionStatus}
+                          onChange={(e) => setNewCustomerForm({ ...newCustomerForm, subscriptionStatus: e.target.value as any })}
+                          className="w-full border border-slate-200 p-2.5 rounded-lg focus:outline-none"
+                        >
+                          <option value="Subscribed">Subscribed</option>
+                          <option value="Not subscribed">Not subscribed</option>
+                        </select>
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg cursor-pointer"
+                      >
+                        Publish Client Record
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* 8. DISCOUNTS BLOCK */}
         {activeTab === 'discounts' && (
@@ -9372,201 +10371,405 @@ export default function AdminDashboard({
         {activeTab === 'blogs' && (
           <div className="space-y-6">
             {!showAddBlog && !selectedBlog ? (
-              <>
-                {/* Header controls */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white border border-slate-200 p-4 rounded-xl shadow-xs">
-              <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                <div className="relative w-full sm:w-64">
-                  <input
-                    type="text"
-                    placeholder="Search blogs by title or tag..."
-                    value={blogQuery}
-                    onChange={(e) => setBlogQuery(e.target.value)}
-                    className="w-full text-xs p-2 pb-2 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-500 bg-slate-50"
-                  />
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                </div>
+              (() => {
+              const totalPosts = blogs.length;
+              const activePosts = blogs.filter(b => b.status === 'Active').length;
+              const draftPosts = blogs.filter(b => b.status === 'Draft').length;
+              const categories = Array.from(new Set(blogs.map(b => b.category || 'General'))).filter(Boolean);
+              const totalWords = blogs.reduce((sum, b) => {
+                const words = b.content ? b.content.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length : 0;
+                return sum + words;
+              }, 0);
 
-                <select
-                  value={blogStatusFilter}
-                  onChange={(e) => setBlogStatusFilter(e.target.value as any)}
-                  className="text-xs p-2 border border-slate-200 rounded-lg focus:outline-none bg-slate-50 cursor-pointer min-w-[120px]"
-                >
-                  <option value="All">All Statuses</option>
-                  <option value="Active">Active</option>
-                  <option value="Draft">Draft</option>
-                  <option value="Archived">Archived</option>
-                </select>
-              </div>
+              return (
+                <>
+                  {/* Editorial Summary Strip */}
+                  <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                    <div className="p-4">
+                      <span className="text-[11px] font-medium text-slate-500 block">Total Journal Posts</span>
+                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">{totalPosts}</span>
+                    </div>
+                    <div className="p-4">
+                      <span className="text-[11px] font-medium text-slate-500 block">Published Live</span>
+                      <span className="text-xl font-bold text-emerald-700 tabular-nums mt-1 block">{activePosts}</span>
+                    </div>
+                    <div className="p-4">
+                      <span className="text-[11px] font-medium text-slate-500 block">Drafts</span>
+                      <span className="text-xl font-bold text-slate-700 tabular-nums mt-1 block">{draftPosts}</span>
+                    </div>
+                    <div className="p-4">
+                      <span className="text-[11px] font-medium text-slate-500 block">Archive Word Count</span>
+                      <span className="text-xl font-bold text-slate-900 tabular-nums mt-1 block">
+                        {totalWords.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={handleExportBlogs}
-                  className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                  title="Export all blogs to JSON backup file"
-                >
-                  <Download className="h-3.5 w-3.5 text-slate-500" /> Export Backup
-                </button>
+                  {/* Toolbar */}
+                  <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 bg-white border border-slate-200 p-3.5 rounded-xl">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+                      <div className="relative w-full sm:w-60">
+                        <input
+                          type="text"
+                          placeholder="Search title, tag, author..."
+                          value={blogQuery}
+                          onChange={(e) => setBlogQuery(e.target.value)}
+                          className="w-full text-xs py-2 pr-3 pl-8 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-400 bg-slate-50/70 text-slate-800"
+                        />
+                        <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                      </div>
 
-                <label
-                  className="bg-white hover:bg-slate-50 border border-slate-200 font-bold p-2.5 px-3 rounded-xl text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer shadow-2xs cursor-pointer"
-                  title="Import blogs from JSON backup"
-                >
-                  <Upload className="h-3.5 w-3.5 text-slate-500" /> Import Backup
-                  <input
-                    type="file"
-                    accept=".json"
-                    className="hidden"
-                    onChange={handleImportBlogs}
-                  />
-                </label>
+                      <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
+                        {(['All', 'Active', 'Draft', 'Archived'] as const).map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => setBlogStatusFilter(st)}
+                            className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                              blogStatusFilter === st
+                                ? 'bg-white text-slate-900 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        ))}
+                      </div>
 
-                <button
-                  onClick={() => {
-                    setBlogFormError(null);
-                    setNewBlogForm({
-                      title: '', excerpt: '', content: '', image: '',
-                      author: 'Jade Tailor', category: 'Fashion Style', status: 'Active',
-                      publishedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }), readTime: '5 min read', tags: []
-                    });
-                    setBlogTagsInput('');
-                    setShowAddBlog(true);
-                  }}
-                  className="bg-slate-900 hover:bg-slate-850 text-white font-bold text-xs p-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" /> Create Blog Post
-                </button>
-              </div>
-            </div>
+                      <select
+                        value={blogCategoryFilter}
+                        onChange={(e) => setBlogCategoryFilter(e.target.value)}
+                        className="text-xs py-2 px-3 border border-slate-200 rounded-lg bg-slate-50/70 text-slate-700 font-medium focus:outline-none cursor-pointer"
+                      >
+                        <option value="All">All Categories</option>
+                        {categories.map((cat) => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                      </select>
 
-            {/* Blogs list table */}
-            <div className="bg-white border rounded-xl overflow-hidden shadow-xs">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/75 border-b border-slate-200 text-[10px] text-slate-450 font-bold uppercase tracking-widest">
-                      <th className="p-4">Article</th>
-                      <th className="p-4">Author & Category</th>
-                      <th className="p-4">Slug / Route</th>
-                      <th className="p-4">Stats</th>
-                      <th className="p-4">Status</th>
-                      <th className="p-4">Published At</th>
-                      <th className="p-4 text-center">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredBlogs.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="text-center py-12 text-slate-400">No blog posts found matching criteria.</td>
-                      </tr>
-                    ) : (
-                      filteredBlogs.map(blog => {
-                        const safeTags = Array.isArray(blog.tags) ? blog.tags : [];
-                        const safeSlug = blog.slug || slugify(blog.title || blog.id);
-                        const safePublishedAt = blog.publishedAt || (blog as any).date || '—';
-                        const safeReadTime = blog.readTime || computeReadTime(blog.content || '');
-                        const safeImage = blog.image || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80';
-                        const openEditBlog = () => {
+                      <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70 self-start">
+                        <button
+                          type="button"
+                          onClick={() => setBlogViewMode('table')}
+                          className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                            blogViewMode === 'table' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                          title="List view"
+                        >
+                          <List className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBlogViewMode('grid')}
+                          className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                            blogViewMode === 'grid' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                          title="Editorial grid view"
+                        >
+                          <LayoutGrid className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleExportBlogs}
+                        className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                        title="Export all blogs to JSON backup file"
+                      >
+                        <Download className="h-3.5 w-3.5 text-slate-500" /> Export
+                      </button>
+
+                      <label
+                        className="bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg text-xs text-slate-700 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                        title="Import blogs from JSON backup"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-slate-500" /> Import
+                        <input
+                          type="file"
+                          accept=".json"
+                          className="hidden"
+                          onChange={handleImportBlogs}
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => {
                           setBlogFormError(null);
-                          setSelectedBlog({
-                            ...blog,
-                            slug: safeSlug,
-                            excerpt: blog.excerpt || '',
-                            content: blog.content || '',
-                            publishedAt: safePublishedAt === '—' ? '' : safePublishedAt,
-                            readTime: safeReadTime,
-                            tags: safeTags
+                          setNewBlogForm({
+                            title: '', excerpt: '', content: '', image: '',
+                            author: 'Jade Tailor', category: 'Fashion Style', status: 'Active',
+                            publishedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }), readTime: '5 min read', tags: []
                           });
-                          setBlogTagsInput(safeTags.join(', '));
-                        };
-                        return (
-                        <tr key={blog.id} className="hover:bg-slate-50/50">
-                          <td className="p-4">
-                            <div className="flex items-center gap-3 min-w-[280px]">
-                              <img 
-                                src={safeImage} 
-                                alt={blog.title || 'Blog Post'} 
-                                referrerPolicy="no-referrer"
-                                className="w-12 h-12 object-cover rounded-lg border border-slate-150 shrink-0" 
-                              />
-                              <div>
-                                <h4 className="font-bold text-slate-900 text-xs hover:text-indigo-650 transition cursor-pointer" onClick={openEditBlog}>{blog.title || 'Untitled Post'}</h4>
-                                <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5 max-w-xs">{blog.excerpt || ''}</p>
-                                <div className="flex flex-wrap gap-1 mt-1">
-                                  {safeTags.map((t, idx) => (
-                                    <span key={idx} className="bg-slate-50 text-[9px] text-slate-500 rounded px-1.5 font-medium border border-slate-150">#{t}</span>
-                                  ))}
+                          setBlogTagsInput('');
+                          setShowAddBlog(true);
+                        }}
+                        className="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs py-2 px-4 rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Create Post
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Blog Posts Container */}
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                    {filteredBlogs.length === 0 ? (
+                      <div className="py-14 px-6 text-center space-y-3">
+                        <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                          <BookOpen className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">No articles match your criteria</p>
+                          <p className="text-xs text-slate-500 mt-0.5">Clear your filters or write a new editorial journal post.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setBlogQuery(''); setBlogStatusFilter('All'); setBlogCategoryFilter('All'); }}
+                          className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                        >
+                          Reset Filters
+                        </button>
+                      </div>
+                    ) : blogViewMode === 'grid' ? (
+                      <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {filteredBlogs.map((blog) => {
+                          const safeTags = Array.isArray(blog.tags) ? blog.tags : [];
+                          const safeSlug = blog.slug || slugify(blog.title || blog.id);
+                          const safePublishedAt = blog.publishedAt || (blog as any).date || '—';
+                          const safeReadTime = blog.readTime || computeReadTime(blog.content || '');
+                          const safeImage = blog.image || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80';
+                          const openEditBlog = () => {
+                            setBlogFormError(null);
+                            setSelectedBlog({
+                              ...blog,
+                              slug: safeSlug,
+                              excerpt: blog.excerpt || '',
+                              content: blog.content || '',
+                              publishedAt: safePublishedAt === '—' ? '' : safePublishedAt,
+                              readTime: safeReadTime,
+                              tags: safeTags
+                            });
+                            setBlogTagsInput(safeTags.join(', '));
+                          };
+
+                          return (
+                            <div
+                              key={blog.id}
+                              onClick={openEditBlog}
+                              className="group border border-slate-200 hover:border-slate-300 rounded-xl overflow-hidden bg-white transition-all cursor-pointer flex flex-col"
+                            >
+                              <div className="aspect-16/10 bg-slate-100 overflow-hidden">
+                                <img
+                                  src={safeImage}
+                                  alt={blog.title || 'Blog Post'}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              </div>
+                              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                                    <span className="truncate">{blog.category || 'General'} · {safeReadTime}</span>
+                                    <span className={`font-semibold shrink-0 ${
+                                      blog.status === 'Active' ? 'text-emerald-700' : blog.status === 'Draft' ? 'text-slate-500' : 'text-amber-700'
+                                    }`}>
+                                      {blog.status || 'Active'}
+                                    </span>
+                                  </div>
+                                  <h4 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-2 leading-snug">
+                                    {blog.title || 'Untitled Post'}
+                                  </h4>
+                                  {blog.excerpt && (
+                                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{blog.excerpt}</p>
+                                  )}
+                                </div>
+                                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs" onClick={(e) => e.stopPropagation()}>
+                                  <span className="text-[11px] text-slate-500 tabular-nums truncate">
+                                    {blog.author || 'Jade Tailor'} · {safePublishedAt}
+                                  </span>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <a
+                                      href={`/blogs/${encodeURIComponent(safeSlug)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => {
+                                        try {
+                                          localStorage.setItem('ps_blogs', JSON.stringify(blogs));
+                                          localStorage.setItem('ps_blog_preview_draft', JSON.stringify({ slug: safeSlug, post: blog, ts: Date.now() }));
+                                        } catch (_) {}
+                                      }}
+                                      className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-md"
+                                      title="Preview in new tab"
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={openEditBlog}
+                                      className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md cursor-pointer"
+                                      title="Edit article"
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteBlog(blog.id)}
+                                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md cursor-pointer"
+                                      title="Delete article"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
                             </div>
-                          </td>
-                          <td className="p-4">
-                            <div className="font-semibold text-slate-800">{blog.author || 'Jade Tailor'}</div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">{blog.category || 'General'}</div>
-                          </td>
-                          <td className="p-4 font-mono text-[10px] text-slate-500">
-                            /blogs/{safeSlug}
-                          </td>
-                          <td className="p-4 text-slate-500">
-                            <div className="font-semibold text-slate-700">{safeReadTime}</div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">{blog.content ? blog.content.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length : 0} words</div>
-                          </td>
-                          <td className="p-4">
-                            <span className={`inline-block py-0.5 px-2 rounded-full font-black text-[9px] uppercase tracking-wide border ${
-                              blog.status === 'Active' 
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-150' 
-                                : blog.status === 'Draft' 
-                                ? 'bg-gray-100 text-gray-700 border-gray-200' 
-                                : 'bg-amber-50 text-amber-700 border-amber-150'
-                            }`}>
-                              {blog.status || 'Active'}
-                            </span>
-                          </td>
-                          <td className="p-4 text-slate-500 font-semibold text-[11px]">
-                            {safePublishedAt}
-                          </td>
-                          <td className="p-4">
-                            <div className="flex items-center justify-center gap-2">
-                              <a
-                                href={`/blogs/${encodeURIComponent(safeSlug)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => {
-                                  try {
-                                    localStorage.setItem('ps_blogs', JSON.stringify(blogs));
-                                    localStorage.setItem('ps_blog_preview_draft', JSON.stringify({ slug: safeSlug, post: blog, ts: Date.now() }));
-                                  } catch (_) {}
-                                }}
-                                className="p-1.5 text-indigo-600 hover:text-indigo-800 bg-indigo-50/70 hover:bg-indigo-100 rounded-md border border-indigo-200/70 transition cursor-pointer inline-flex items-center justify-center"
-                                title="Preview Blog Post in New Tab"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                              </a>
-                              <button 
-                                onClick={openEditBlog}
-                                className="p-1 px-2 text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-md border border-slate-200 transition cursor-pointer"
-                                title="Edit Article"
-                              >
-                                Edit
-                              </button>
-                              <button 
-                                onClick={() => handleDeleteBlog(blog.id)}
-                                className="p-1 text-rose-600 hover:text-rose-900 hover:bg-rose-50 rounded-md transition cursor-pointer"
-                                title="Delete Article"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                        );
-                      })
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-500 font-semibold">
+                              <th className="py-3 px-4">Article</th>
+                              <th className="py-3 px-4">Author & Category</th>
+                              <th className="py-3 px-4">Route</th>
+                              <th className="py-3 px-4 text-right">Length</th>
+                              <th className="py-3 px-4">Status</th>
+                              <th className="py-3 px-4">Published</th>
+                              <th className="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {filteredBlogs.map(blog => {
+                              const safeTags = Array.isArray(blog.tags) ? blog.tags : [];
+                              const safeSlug = blog.slug || slugify(blog.title || blog.id);
+                              const safePublishedAt = blog.publishedAt || (blog as any).date || '—';
+                              const safeReadTime = blog.readTime || computeReadTime(blog.content || '');
+                              const safeImage = blog.image || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=800&q=80';
+                              const wordCount = blog.content ? blog.content.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length : 0;
+                              const openEditBlog = () => {
+                                setBlogFormError(null);
+                                setSelectedBlog({
+                                  ...blog,
+                                  slug: safeSlug,
+                                  excerpt: blog.excerpt || '',
+                                  content: blog.content || '',
+                                  publishedAt: safePublishedAt === '—' ? '' : safePublishedAt,
+                                  readTime: safeReadTime,
+                                  tags: safeTags
+                                });
+                                setBlogTagsInput(safeTags.join(', '));
+                              };
+                              return (
+                                <tr
+                                  key={blog.id}
+                                  onClick={openEditBlog}
+                                  className="hover:bg-slate-50/70 transition-colors cursor-pointer group"
+                                >
+                                  <td className="py-3 px-4">
+                                    <div className="flex items-center gap-3.5 min-w-[280px]">
+                                      <img
+                                        src={safeImage}
+                                        alt={blog.title || 'Blog Post'}
+                                        referrerPolicy="no-referrer"
+                                        className="w-16 h-11 object-cover rounded-lg border border-slate-200 shrink-0 bg-slate-100"
+                                      />
+                                      <div className="min-w-0">
+                                        <h4 className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors truncate max-w-xs">
+                                          {blog.title || 'Untitled Post'}
+                                        </h4>
+                                        {blog.excerpt && (
+                                          <p className="text-[11px] text-slate-500 line-clamp-1 max-w-xs mt-0.5">{blog.excerpt}</p>
+                                        )}
+                                        {safeTags.length > 0 && (
+                                          <div className="text-[11px] text-slate-400 mt-0.5 truncate max-w-xs">
+                                            {safeTags.slice(0, 3).map(t => `#${t}`).join(' · ')}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="py-3 px-4 whitespace-nowrap">
+                                    <div className="font-medium text-slate-800">{blog.author || 'Jade Tailor'}</div>
+                                    <div className="text-[11px] text-slate-500 mt-0.5">{blog.category || 'General'}</div>
+                                  </td>
+                                  <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                                    /blogs/{safeSlug}
+                                  </td>
+                                  <td className="py-3 px-4 text-right whitespace-nowrap tabular-nums">
+                                    <div className="font-medium text-slate-800">{safeReadTime}</div>
+                                    <div className="text-[11px] text-slate-500 mt-0.5">{wordCount} words</div>
+                                  </td>
+                                  <td className="py-3 px-4 whitespace-nowrap">
+                                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                                      blog.status === 'Active'
+                                        ? 'text-emerald-700'
+                                        : blog.status === 'Draft'
+                                        ? 'text-slate-500'
+                                        : 'text-amber-700'
+                                    }`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${
+                                        blog.status === 'Active'
+                                          ? 'bg-emerald-600'
+                                          : blog.status === 'Draft'
+                                          ? 'bg-slate-400'
+                                          : 'bg-amber-500'
+                                      }`} />
+                                      <span>{blog.status || 'Active'}</span>
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4 text-slate-600 font-medium text-xs tabular-nums whitespace-nowrap">
+                                    {safePublishedAt}
+                                  </td>
+                                  <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                    <div className="inline-flex items-center justify-end gap-1">
+                                      <a
+                                        href={`/blogs/${encodeURIComponent(safeSlug)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={() => {
+                                          try {
+                                            localStorage.setItem('ps_blogs', JSON.stringify(blogs));
+                                            localStorage.setItem('ps_blog_preview_draft', JSON.stringify({ slug: safeSlug, post: blog, ts: Date.now() }));
+                                          } catch (_) {}
+                                        }}
+                                        className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-md transition-colors inline-flex items-center justify-center"
+                                        title="Preview Blog Post in New Tab"
+                                      >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                      </a>
+                                      <button
+                                        type="button"
+                                        onClick={openEditBlog}
+                                        className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition-colors cursor-pointer"
+                                        title="Edit Article"
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteBlog(blog.id)}
+                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+                                        title="Delete Article"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </>
+                  </div>
+                </>
+              );
+            })()
         ) : (
           // HIGH FIDELITY EDITOR SCREEN (SCREENSHOT LAYOUT)
           (() => {
